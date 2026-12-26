@@ -1,0 +1,1075 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#17455c">
+<title>Calcul thermique des parois</title>
+<style>
+/* ===== Couleurs et bases ===== */
+:root{
+  color-scheme:light;
+  --encre:#1b2b33; --doux:#55666f; --fond:#eef2f3; --carte:#fff; --trait:#cfd9dd;
+  --accent:#17455c; --accent-pale:#e2edf2; --barre:#2f7ea3;
+  --ok:#17663a; --ok-pale:#e3f3e9; --non:#a3231c; --non-pale:#fbe9e7; --alerte:#7a4a00; --alerte-pale:#fff2d6;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fond);color:var(--encre);font:16px/1.45 system-ui,"Segoe UI",Roboto,sans-serif}
+h1,h2,h3{line-height:1.2;margin:0}
+h1{font-size:1.15rem} h2{font-size:1.2rem} h3{font-size:1rem}
+p{margin:.4rem 0}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid #e09a1a;outline-offset:2px}
+
+/* ===== En-tête et onglets ===== */
+header{background:var(--accent);color:#fff}
+.haut{max-width:1240px;margin:auto;padding:.8rem 1rem;display:flex;flex-wrap:wrap;gap:.6rem 1rem;align-items:center}
+.haut .projet{display:flex;gap:.5rem;align-items:center;flex:1 1 300px;min-width:0}
+.haut .projet select{flex:1;min-width:0;max-width:420px}
+.haut .outils{display:flex;flex-wrap:wrap;gap:.4rem}
+header button{background:transparent;color:#fff;border-color:rgba(255,255,255,.5)}
+header button:hover{background:rgba(255,255,255,.14)}
+nav{max-width:1240px;margin:auto;padding:0 1rem;display:flex;gap:.25rem;overflow-x:auto}
+nav button{border:0;border-radius:8px 8px 0 0;white-space:nowrap;padding:.6rem .9rem}
+nav button[aria-selected=true]{background:var(--fond);color:var(--accent);font-weight:650}
+main{max-width:1240px;margin:auto;padding:1rem}
+
+/* ===== Boutons et champs ===== */
+button{font:inherit;min-height:44px;padding:.45rem .8rem;border:1px solid var(--trait);border-radius:8px;background:#fff;color:var(--accent);cursor:pointer}
+button:hover{background:var(--accent-pale)}
+button:disabled{opacity:.35;cursor:default}
+button.principal{background:var(--accent);border-color:var(--accent);color:#fff}
+button.principal:hover{background:#0f3548}
+button.icone{min-width:44px;padding:.3rem}
+button.danger{color:var(--non)}
+/* 16 px minimum : évite le zoom automatique sur iPhone */
+input,select{font:inherit;font-size:16px;width:100%;min-height:44px;padding:.45rem .6rem;border:1px solid #9fb0b8;border-radius:8px;background:#fff;color:var(--encre)}
+input[type=checkbox]{width:22px;height:22px;min-height:0;margin:0;accent-color:var(--accent);flex:none}
+/* Flèche visible sur les listes déroulantes */
+select{appearance:none;-webkit-appearance:none;padding-right:2.2rem;text-overflow:ellipsis;
+  background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%2317455c' stroke-width='2'/%3E%3C/svg%3E") no-repeat right .7rem center}
+input.faux{border-color:var(--non);background:var(--non-pale)}
+.champ{min-width:0}
+.champ label{display:block;font-size:.875rem;color:var(--doux);margin-bottom:.2rem}
+.msg{color:var(--non);font-size:.875rem;margin:.2rem 0 0}
+.msg:empty{display:none}
+.grille{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.7rem}
+
+/* ===== Mise en page ===== */
+.colonnes{display:grid;gap:1rem;grid-template-columns:minmax(0,1fr)}
+@media(min-width:980px){.colonnes{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}.collant{position:sticky;top:1rem;max-height:calc(100vh - 2rem);overflow-y:auto}.raccourci{display:none}}
+.carte{background:var(--carte);border:1px solid var(--trait);border-radius:12px;padding:1rem;margin-bottom:1rem}
+.ligne{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}
+.entre{justify-content:space-between}
+.choix{display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:1rem}
+.choix button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+.cote{font-size:.875rem;font-weight:650;color:var(--accent);margin:.8rem 0 .5rem}
+.couche{border:1px solid var(--trait);border-radius:10px;padding:.7rem;margin-bottom:.6rem}
+.couche.exclue{background:#e7eaeb;border-style:dashed;color:#5a666c}
+.couche .tete{display:flex;align-items:center;gap:.35rem;margin-bottom:.5rem}
+.couche .tete strong{flex:1;min-width:0;overflow-wrap:anywhere}
+.resume{font-size:.9rem;margin:.55rem 0 0;font-variant-numeric:tabular-nums}
+.aide{font-size:.875rem;color:var(--doux)}
+.champ:has([data-champ=vent]){grid-column:span 2}
+.vide{text-align:center;padding:1.6rem 1rem}
+
+/* ===== Résultats ===== */
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:.7rem;margin:.8rem 0}
+.resultat{border:2px solid var(--trait);border-radius:10px;padding:.7rem;min-width:0}
+.resultat.actif{border-color:var(--accent);background:var(--accent-pale)}
+.resultat .titre{font-size:.875rem;color:var(--doux)}
+.grand{font-size:1.8rem;font-weight:700;line-height:1.15}
+.unite{font-size:.85rem;font-weight:400;color:var(--doux);white-space:nowrap}
+.etat{border-radius:8px;padding:.6rem .75rem;margin:.6rem 0}
+.etat.ok{background:var(--ok-pale);color:var(--ok)}
+.etat.non{background:var(--non-pale);color:var(--non)}
+.etat.alerte{background:var(--alerte-pale);color:var(--alerte)}
+.etat.info{background:var(--accent-pale)}
+.etat ul{margin:.3rem 0 0;padding-left:1.2rem}
+.bascule{display:flex;gap:.6rem;align-items:center;min-height:44px;cursor:pointer}
+.defile{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.9rem;font-variant-numeric:tabular-nums}
+th,td{padding:.45rem .4rem;border-bottom:1px solid var(--trait);text-align:right;vertical-align:top}
+th:first-child,td:first-child{text-align:left;overflow-wrap:anywhere}
+thead th{color:var(--doux);font-weight:600}
+tr.exclue td{color:#5a666c;background:#e7eaeb}
+tr.total td{font-weight:700;border-top:2px solid var(--encre)}
+/* Valeur exacte : au survol, ou au toucher sur smartphone */
+.exact{position:relative;cursor:help;border-bottom:1px dotted currentColor}
+.exact:hover::after,.exact:focus::after{content:"exact : " attr(data-exact);position:absolute;right:0;bottom:calc(100% + 4px);z-index:5;background:var(--encre);color:#fff;font-size:.85rem;font-weight:400;line-height:1.3;padding:.3rem .5rem;border-radius:6px;white-space:nowrap}
+.grand .exact:hover::after,.grand .exact:focus::after{right:auto;left:0}
+.table-biblio td{vertical-align:middle}
+.table-biblio td:nth-child(2){width:110px}
+
+th:not(:first-child),td:not(:first-child){white-space:nowrap}
+th:not(:first-child){white-space:normal}
+.tests td:not(:first-child){white-space:normal}
+sub{line-height:0;font-size:.7em}
+.raccourci{position:sticky;bottom:.7rem;width:100%;margin-bottom:1rem;font-weight:650;box-shadow:0 3px 12px rgba(15,35,45,.35);z-index:4}
+
+/* ===== Graphique en barres ===== */
+.barres{display:grid;gap:.6rem;margin:.6rem 0}
+.barre .nom{display:flex;justify-content:space-between;gap:1rem;font-size:.9rem}
+.barre .nom span:first-child{min-width:0;overflow-wrap:anywhere}
+.barre .nom span:last-child{white-space:nowrap;font-variant-numeric:tabular-nums}
+.barre .piste{height:14px;border-left:1px solid var(--doux)}
+.barre .plein{height:100%;background:var(--barre);border-radius:0 4px 4px 0;min-width:1px}
+
+/* Le message ne cache pas le raccourci vers les résultats */
+@media(max-width:979px){#toast{bottom:4.8rem!important}}
+
+/* ===== Smartphone ===== */
+@media screen and (max-width:600px){
+  main{padding:.7rem}.carte{padding:.8rem}
+  .haut .outils button{padding:.35rem .6rem;font-size:.92rem}
+  nav button{padding:.6rem .55rem;font-size:.92rem}
+  .grille{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .champ:has(select),.champ:has([data-champ=nom]){grid-column:1/-1}
+  .grand{font-size:1.45rem}
+  table{font-size:.85rem} th,td{padding:.4rem .22rem}
+  /* Bibliothèque : le nom sur une ligne, le reste en dessous */
+  .table-biblio thead{display:none}
+  .table-biblio tr{display:grid;grid-template-columns:1fr auto auto;gap:.4rem .8rem;align-items:center;padding:.6rem 0;border-bottom:1px solid var(--trait)}
+  .table-biblio td{border:0;padding:0;display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+  .table-biblio td:first-child{grid-column:1/-1}
+  .table-biblio td:nth-child(2){width:auto;font-size:1rem}
+  .table-biblio td:nth-child(2)::before{content:"λ"} .table-biblio td:nth-child(2) input{width:90px}
+  .table-biblio td:nth-child(3)::before{content:"Isolant"}
+}
+
+/* ===== Fenêtre de dialogue et message ===== */
+dialog{border:0;border-radius:12px;padding:1.2rem;width:min(440px,calc(100vw - 2rem));color:inherit}
+dialog::backdrop{background:rgba(15,35,45,.55)}
+dialog .ligne{justify-content:flex-end;margin-top:1rem}
+#toast{position:fixed;left:50%;bottom:1rem;transform:translateX(-50%);background:var(--encre);color:#fff;border-radius:10px;padding:.6rem 1rem;display:flex;gap:.8rem;align-items:center;width:max-content;max-width:calc(100vw - 2rem);z-index:20}
+#toast button{background:transparent;color:#fff;border-color:#fff}
+
+/* ===== Impression : seul le rapport est imprimé ===== */
+#rapport{display:none}
+@page{margin:15mm}
+@media print{
+  body{background:#fff;font-size:11pt}
+  body>*:not(#rapport){display:none!important}
+  #rapport{display:block}
+  #rapport section{margin:0 0 9mm;break-inside:avoid}
+  #rapport h1{font-size:18pt;margin-bottom:2mm} #rapport h2{font-size:14pt;margin:0 0 2mm} #rapport h3{font-size:11pt;margin:4mm 0 1mm}
+  #rapport tr,.barre,.etat{break-inside:avoid} #rapport h2,#rapport h3{break-after:avoid}
+  .exact{border:0}
+  .barre .plein,.etat,tr.exclue td{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="haut">
+    <h1>Calcul thermique</h1>
+    <div class="projet"><select id="choixProjet" aria-label="Projet ouvert"></select><button data-action="projet-nouveau">Nouveau</button></div>
+    <div class="outils">
+      <button data-action="projet-renommer">Renommer</button>
+      <button data-action="projet-supprimer">Supprimer</button>
+      <button data-action="exporter">Exporter</button>
+      <button data-action="importer">Importer</button>
+      <button data-action="imprimer">Imprimer / PDF</button>
+    </div>
+  </div>
+  <nav role="tablist" aria-label="Modules">
+    <button role="tab" data-onglet="parois">1. Parois (U)</button>
+    <button role="tab" data-onglet="batiment">2. Bâtiment (H)</button>
+    <button role="tab" data-onglet="materiaux">Matériaux</button>
+    <button role="tab" data-onglet="aide">Aide</button>
+  </nav>
+</header>
+<main>
+  <div id="alerteStockage" class="etat non" role="alert" hidden></div>
+  <section id="vue"></section>
+</main>
+<dialog id="dialogue"></dialog>
+<div id="toast" role="status" hidden></div>
+<input type="file" id="fichier" accept=".json,application/json" hidden>
+<div id="rapport"></div>
+
+<!-- =====================================================================
+     1) MOTEUR DE CALCUL : aucune dépendance à l'affichage, donc testable seul
+     ===================================================================== -->
+<script id="moteur">
+"use strict";
+/* ---------------------------------------------------------------------
+   CONFIG : toutes les constantes à modifier se trouvent ici.
+   --------------------------------------------------------------------- */
+const CONFIG = {
+  // Résistances superficielles en m²·K/W (NBN EN ISO 6946)
+  resistancesSuperficielles: {
+    horizontal: { rsi: 0.13, rse: 0.04 },
+    ascendant:  { rsi: 0.10, rse: 0.04 },
+    descendant: { rsi: 0.17, rse: 0.04 }
+  },
+  // Exigences PEB Wallonie : Umax en W/(m²·K).
+  // À VÉRIFIER : mettre ces valeurs à jour selon l'annexe en vigueur
+  // de la réglementation PEB wallonne.
+  exigencesPEB: {
+    mur: 0.24,       // murs
+    toiture: 0.24,   // toitures et plafonds
+    plancher: 0.24,  // planchers
+    fenetre: 1.5,    // fenêtres (Uw)
+    vitrage: 1.1,    // vitrage seul (Ug), affiché dans l'aide
+    porte: 2.0       // portes (Ud)
+  },
+  // Lame d'air faiblement ventilée : R saisi divisé par ce nombre
+  diviseurLameFaible: 2,
+  // Alerte « Vérifiez une virgule ou une unité » : U maximal plausible d'une paroi isolée
+  uMaxAvecIsolant: 1,
+  // Une couche dont λ ne dépasse pas cette valeur est considérée comme isolante
+  lambdaMaxIsolant: 0.065,
+  // Nombre de décimales du U repris du Module 1 dans le Module 2
+  // (2 = le U affiché, comme dans un calcul à la main)
+  decimalesUImporte: 2,
+  // Bibliothèque de départ : valeurs λ INDICATIVES en W/(m·K).
+  // La valeur déclarée par le fabricant (fiche technique / ATG) prime toujours.
+  materiaux: [
+    ["PIR", 0.022, true], ["PUR", 0.026, true], ["Laine de roche", 0.036, true], ["Laine de verre", 0.034, true],
+    ["EPS (polystyrène expansé)", 0.036, true], ["XPS (polystyrène extrudé)", 0.034, true],
+    ["Fibre de bois", 0.040, true], ["Cellulose", 0.039, true], ["Liège expansé", 0.040, true],
+    ["Blocs isolants collés", 0.12, false], ["Béton cellulaire", 0.12, false], ["Bloc de béton", 1.1, false],
+    ["Bloc de terre cuite", 0.29, false], ["Brique de parement", 0.90, false], ["Béton armé", 1.7, false],
+    ["Chape de ciment", 1.3, false], ["Enduit de ciment", 1.0, false], ["Plafonnage (plâtre)", 0.52, false],
+    ["Plaque de plâtre", 0.25, false], ["Bois résineux", 0.13, false], ["Panneau OSB", 0.13, false],
+    ["Carrelage", 1.2, false], ["Pierre calcaire", 1.7, false]
+  ]
+};
+
+const TYPES_PAROI = { mur: "Mur", toiture: "Toiture", plancher: "Plancher", porte: "Porte", fenetre: "Fenêtre" };
+const TYPES_FACADE = { mur: "Mur / façade", toiture: "Toiture", plancher: "Plancher" };
+const FLUX = { horizontal: "Horizontal", ascendant: "Ascendant (vers le haut)", descendant: "Descendant (vers le bas)" };
+const FLUX_PAR_TYPE = { mur: "horizontal", toiture: "ascendant", plancher: "descendant", porte: "horizontal", fenetre: "horizontal" };
+const MODES_COUCHE = { lambda: "Épaisseur + λ", r: "R connue", air: "Lame d'air" };
+const VENTILATION = { non: "Non ventilée", faible: "Faiblement ventilée", forte: "Fortement ventilée" };
+
+/** Lit un nombre écrit avec une virgule ou un point.
+    Renvoie null si le champ est vide, NaN si le texte n'est pas un nombre. */
+function lireNombre(texte) {
+  const t = String(texte ?? "").replace(/[\s\u00a0\u202f]/g, "").replace("\u2212", "-");
+  if (t === "") return null;
+  if (!/^[+-]?(\d+([.,]\d*)?|[.,]\d+)$/.test(t)) return NaN;
+  return Number(t.replace(",", "."));
+}
+
+/** Arrondi commercial (0,125 → 0,13), protégé contre les erreurs de virgule flottante. */
+function arrondir(x, decimales) {
+  const f = 10 ** decimales;
+  return Math.round(x * f + 1e-9) / f;
+}
+
+/** Contrôle un nombre strictement positif. Ajoute un message clair dans `erreurs` si besoin. */
+function lirePositif(texte, erreurs, id, champ, libelle, facultatif = false) {
+  const n = lireNombre(texte);
+  let message = "";
+  if (n === null) { if (facultatif) return null; message = `${libelle} : valeur manquante`; }
+  else if (Number.isNaN(n)) message = `${libelle} : « ${texte} » n'est pas un nombre`;
+  else if (n === 0) message = `${libelle} : la valeur ne peut pas être nulle`;
+  else if (n < 0) message = `${libelle} : la valeur doit être positive`;
+  if (message) { erreurs.push({ id, champ, message }); return null; }
+  return n;
+}
+
+/* ---------------------------- MODULE 1 ---------------------------- */
+
+/** Calcule une paroi. Les couches vont de l'EXTÉRIEUR vers l'INTÉRIEUR.
+    R = d / λ ; R_T = Rsi + Σ R + Rse ; U = 1 / R_T */
+function calculerParoi(paroi, config = CONFIG) {
+  const erreurs = [];
+  // Position de la lame fortement ventilée la plus proche de l'intérieur (-1 = aucune)
+  let iForte = -1;
+  paroi.couches.forEach((c, i) => { if (c.mode === "air" && c.vent === "forte") iForte = i; });
+
+  const lignes = paroi.couches.map((c, i) => {
+    const nom = c.nom.trim() || (c.mode === "air" ? "Lame d'air" : `Couche ${i + 1}`);
+    const l = { id: c.id, nom, d: null, lambda: null, r: null, exclue: i <= iForte, note: "" };
+    if (l.exclue) {
+      // Couche exclue : ses champs incomplets ne bloquent pas le calcul
+      const cm = lireNombre(c.ep);
+      if (cm > 0) l.d = cm / 100;
+      if (c.mode === "lambda" && lireNombre(c.lambda) > 0) l.lambda = lireNombre(c.lambda);
+      l.note = i === iForte ? "lame fortement ventilée" : "à l'extérieur de la lame ventilée";
+      return l;
+    }
+    const cm = lirePositif(c.ep, erreurs, c.id, "ep", "Épaisseur", c.mode !== "lambda");
+    if (cm !== null) l.d = cm / 100; // cm → m
+    if (c.mode === "lambda") {
+      l.lambda = lirePositif(c.lambda, erreurs, c.id, "lambda", "Lambda λ");
+      if (l.d !== null && l.lambda !== null) l.r = l.d / l.lambda;
+    } else {
+      l.r = lirePositif(c.r, erreurs, c.id, "r", "Résistance R");
+      if (l.r !== null && c.mode === "air" && c.vent === "faible") {
+        l.r /= config.diviseurLameFaible;
+        l.note = `faiblement ventilée : R saisi ÷ ${config.diviseurLameFaible}`;
+      }
+    }
+    return l;
+  });
+
+  const rs = config.resistancesSuperficielles[paroi.flux];
+  const res = { erreurs, lignes, forte: iForte >= 0, rsi: rs.rsi, rse: iForte >= 0 ? rs.rsi : rs.rse, valide: false };
+  if (!paroi.couches.length) erreurs.push({ message: "Ajoutez au moins une couche" });
+  else if (lignes.every(l => l.exclue)) erreurs.push({ message: "Ajoutez une couche du côté intérieur de la lame fortement ventilée" });
+  if (erreurs.length) return res;
+
+  res.valide = true;
+  res.sommeR = lignes.reduce((s, l) => s + (l.exclue ? 0 : l.r), 0);
+  res.rT = res.rsi + res.sommeR + res.rse;
+  res.uNorme = 1 / res.rT;            // avec Rsi et Rse
+  res.uExercice = 1 / res.sommeR;     // mode exercice : sans Rsi ni Rse
+  return res;
+}
+
+/** Une couche est isolante d'après la bibliothèque, son nom ou son λ. */
+function estIsolant(couche, biblio, config = CONFIG) {
+  if (couche.mode === "air") return false;
+  const nom = couche.nom.trim().toLowerCase();
+  const m = biblio.find(x => x.nom.trim().toLowerCase() === nom);
+  if (m && m.isolant) return true;
+  if (/non[- ]?isol/.test(nom)) return false;
+  if (/isol|\b(pir|pur|eps|xps)\b|laine|polystyr|polyur|fibre de bois|cellulose|liège|chanvre/.test(nom)) return true;
+  const l = lireNombre(couche.lambda);
+  return couche.mode === "lambda" && l > 0 && l <= config.lambdaMaxIsolant;
+}
+
+/** U retenu selon le mode choisi (exercice ou norme). */
+function uRetenu(res, modeExercice) { return modeExercice ? res.uExercice : res.uNorme; }
+
+/** Alertes de cohérence. `fenetres` = [{nom, u}] : fenêtres saisies dans le projet. */
+function alertesParoi(paroi, res, modeExercice, fenetres, biblio, config = CONFIG) {
+  if (!res.valide) return [];
+  const u = uRetenu(res, modeExercice), alertes = [];
+  if (paroi.type === "mur" || paroi.type === "toiture") {
+    const f = fenetres.filter(x => u > x.u).sort((a, b) => a.u - b.u)[0];
+    if (f) alertes.push(`le U de cette paroi est plus élevé que celui de « ${f.nom} »`);
+  }
+  const isolee = paroi.couches.some((c, i) => !res.lignes[i].exclue && estIsolant(c, biblio, config));
+  if (isolee && u > config.uMaxAvecIsolant) alertes.push("U est supérieur à 1 alors que la paroi contient un isolant");
+  return alertes;
+}
+
+/** Comparaison à l'exigence PEB. On compare la valeur exacte de U, pas l'arrondi. */
+function comparerPEB(type, u, config = CONFIG) {
+  const max = config.exigencesPEB[type];
+  return { max, conforme: u <= max + 1e-9 };
+}
+
+/* ---------------------------- MODULE 2 ---------------------------- */
+
+/** Surface en m² : longueur × hauteur, ou valeur directe. */
+function lireSurface(o, erreurs, libelleLargeur) {
+  if (o.modeSurface === "directe") return lirePositif(o.s, erreurs, o.id, "s", "Surface");
+  const l = lirePositif(o.l, erreurs, o.id, "l", libelleLargeur), h = lirePositif(o.h, erreurs, o.id, "h", "Hauteur");
+  return l === null || h === null ? null : l * h;
+}
+
+/** U du mur : saisi à la main ou repris d'une paroi du Module 1. */
+function uDeFacade(f, projet, erreurs, config = CONFIG) {
+  if (f.uSource === "manuel") return lirePositif(f.u, erreurs, f.id, "u", "U");
+  const a = projet.parois.find(x => x.id === f.uSource);
+  let message = "";
+  if (!a) message = "La paroi choisie n'existe plus : choisissez-en une autre";
+  else {
+    const r = calculerParoi(a, config);
+    if (r.valide) return arrondir(uRetenu(r, projet.modeExercice), config.decimalesUImporte);
+    message = `La paroi « ${a.nom} » est incomplète dans le Module 1`;
+  }
+  erreurs.push({ id: f.id, champ: "uSource", message });
+  return null;
+}
+
+/** ΔT facultatif : renvoie null s'il n'est pas saisi. */
+function calculerDeltaT(dt, erreurs) {
+  const lire = (champ, libelle) => {
+    const n = lireNombre(dt[champ]);
+    if (Number.isNaN(n)) erreurs.push({ id: "dt", champ, message: `${libelle} : « ${dt[champ]} » n'est pas un nombre` });
+    return n;
+  };
+  if (dt.mode === "direct") {
+    const n = lire("dt", "ΔT");
+    if (n !== null && n <= 0) { erreurs.push({ id: "dt", champ: "dt", message: "ΔT : la valeur doit être positive" }); return null; }
+    return n;
+  }
+  const ti = lire("ti", "Température intérieure"), te = lire("te", "Température extérieure");
+  if (ti === null && te === null) return null;
+  if (ti === null) erreurs.push({ id: "dt", champ: "ti", message: "Température intérieure : valeur manquante" });
+  if (te === null) erreurs.push({ id: "dt", champ: "te", message: "Température extérieure : valeur manquante" });
+  if (ti === null || te === null) return null;
+  if (ti - te <= 0) { erreurs.push({ id: "dt", champ: "te", message: "La température extérieure doit être plus basse que la température intérieure" }); return null; }
+  return ti - te;
+}
+
+/** H = U × A pour chaque élément ; H_T = Σ(U × A) ; P = H_T × ΔT */
+function calculerBatiment(projet, config = CONFIG) {
+  const erreurs = [], lignes = [], facades = [];
+  for (const f of projet.facades) {
+    const nomF = f.nom.trim() || "Façade";
+    const brute = lireSurface(f, erreurs, "Longueur"), u = uDeFacade(f, projet, erreurs, config);
+    let somme = 0, complet = true;
+    const ouvertures = [];
+    for (const o of f.ouvertures) {
+      const s = lireSurface(o, erreurs, "Largeur"), uo = lirePositif(o.u, erreurs, o.id, "u", o.type === "porte" ? "Ud" : "Uw");
+      let n = lirePositif(o.qte, erreurs, o.id, "qte", "Quantité");
+      if (n !== null && !Number.isInteger(n)) { erreurs.push({ id: o.id, champ: "qte", message: "Quantité : indiquez un nombre entier" }); n = null; }
+      if (s === null || n === null) { complet = false; continue; }
+      somme += s * n;
+      const nom = (o.nom.trim() || (o.type === "porte" ? "Porte" : "Fenêtre")) + (n > 1 ? ` (×\u00a0${n})` : "");
+      if (uo !== null) ouvertures.push({ id: o.id, facade: nomF, nom, type: o.type, u: uo, a: s * n, h: uo * s * n });
+    }
+    const info = { id: f.id, brute, ouvertures: complet ? somme : null, nette: null };
+    facades.push(info);
+    if (brute !== null && complet) {
+      if (somme > brute + 1e-9) erreurs.push({ id: f.id, champ: "ouvertures", message: `La surface des ouvertures (${String(arrondir(somme, 2)).replace(".", ",")} m²) dépasse la surface brute (${String(arrondir(brute, 2)).replace(".", ",")} m²)` });
+      else info.nette = Math.max(0, brute - somme);
+    }
+    if (info.nette !== null && u !== null) lignes.push({ id: f.id, facade: nomF, nom: `${nomF} (partie opaque)`, type: f.type, u, a: info.nette, h: u * info.nette });
+    lignes.push(...ouvertures);
+  }
+  const errDT = [], deltaT = calculerDeltaT(projet.deltaT, errDT);
+  const res = { erreurs, errDT, lignes, facades, deltaT: errDT.length ? null : deltaT, valide: false };
+  if (!projet.facades.length) erreurs.push({ message: "Ajoutez au moins une façade" });
+  if (erreurs.length) return res;
+  res.valide = true;
+  res.surface = lignes.reduce((s, l) => s + l.a, 0);
+  res.hT = lignes.reduce((s, l) => s + l.h, 0);
+  if (res.deltaT !== null) res.p = res.hT * res.deltaT;
+  return res;
+}
+
+const ouvertureTest = (id, nom, type, x) => ({ id, nom, type, modeSurface: "dim", l: "", h: "", s: "", qte: "1", u: "", ...x });
+/** Façade du cahier des charges. */
+function facadeTest(uSource, u) {
+  return { id: "facTest", nom: "Façade avant", type: "mur", modeSurface: "dim", l: "10", h: "6", s: "", uSource, u, ouvertures: [
+    ouvertureTest("o1", "Grandes fenêtres", "fenetre", { l: "2", h: "1", qte: "2", u: "1,1" }),
+    ouvertureTest("o2", "Petites fenêtres", "fenetre", { modeSurface: "directe", s: "1", qte: "2", u: "1,1" }),
+    ouvertureTest("o3", "Porte d'entrée", "porte", { modeSurface: "directe", s: "2", u: "1,3" })
+  ] };
+}
+/** Projet d'exemple : les deux cas de test réunis (en mode exercice, U = 0,17). */
+function projetExemple() {
+  return { nom: "Exemple du cours", modeExercice: true, parois: [murBardage()], facades: [facadeTest("murTest", "")], deltaT: { mode: "temp", dt: "", ti: "20", te: "-8" } };
+}
+
+/* ------------------------- TESTS UNITAIRES ------------------------- */
+const coucheTest = (id, nom, mode, x) => ({ id, nom, mode, ep: "", lambda: "", r: "", vent: "non", ...x });
+
+/** Mur à bardage du cahier des charges. */
+function murBardage() {
+  return { id: "murTest", nom: "Mur à bardage", type: "mur", flux: "horizontal", couches: [
+    coucheTest("t1", "Bardage fibres-ciment", "lambda", { ep: "0,8" }),
+    coucheTest("t2", "Lame d'air", "air", { ep: "6", vent: "forte" }),
+    coucheTest("t3", "PIR", "lambda", { ep: "10", lambda: "0,022" }),
+    coucheTest("t4", "Blocs isolants collés", "lambda", { ep: "15", lambda: "0,12" }),
+    coucheTest("t5", "Plafonnage (plâtre)", "lambda", { ep: "1", lambda: "0,52" })
+  ] };
+}
+
+/** Lance tous les tests et renvoie [{nom, obtenu, attendu, ok}]. */
+function lancerTests() {
+  const out = [];
+  const egal = (nom, obtenu, attendu) => out.push({ nom, obtenu, attendu, ok: Object.is(obtenu, attendu) });
+
+  // Cas obligatoire 1 : mur à bardage
+  const m = calculerParoi(murBardage()), r = m.lignes.map(l => l.r === null ? null : arrondir(l.r, 3));
+  egal("Bardage : exclu du calcul", m.lignes[0].exclue, true);
+  egal("Lame d'air ventilée : exclue du calcul", m.lignes[1].exclue, true);
+  egal("R du PIR", r[2], 4.545);
+  egal("R des blocs isolants", r[3], 1.25);
+  egal("R du plafonnage", r[4], 0.019);
+  egal("ΣR, somme des R arrondis à 3 décimales", arrondir(r[2] + r[3] + r[4], 3), 5.814);
+  egal("U en mode exercice", arrondir(m.uExercice, 2), 0.17);
+  egal("Rse = Rsi (lame fortement ventilée)", m.rse, 0.13);
+  egal("R_T avec Rsi et Rse, à partir des R arrondis", arrondir(r[2] + r[3] + r[4] + m.rsi + m.rse, 3), 6.074);
+  egal("R_T calculé par l'application, à 2 décimales", arrondir(m.rT, 2), 6.07);
+  egal("U avec Rsi et Rse", arrondir(m.uNorme, 2), 0.16);
+
+  // Règles générales
+  egal("Virgule décimale « 0,022 »", lireNombre("0,022"), 0.022);
+  egal("Texte non numérique refusé", Number.isNaN(lireNombre("1,2,3")), true);
+  const lame = vent => ({ ...murBardage(), couches: [coucheTest("a", "", "air", { r: "0,18", vent })] });
+  egal("Lame non ventilée : R conservé", calculerParoi(lame("non")).sommeR, 0.18);
+  egal("Lame faiblement ventilée : R divisé par 2", calculerParoi(lame("faible")).sommeR, 0.09);
+  const flux = f => { const x = calculerParoi({ ...lame("non"), flux: f }); return `${x.rsi} / ${x.rse}`; };
+  egal("Rsi / Rse, flux horizontal", flux("horizontal"), "0.13 / 0.04");
+  egal("Rsi / Rse, flux ascendant", flux("ascendant"), "0.1 / 0.04");
+  egal("Rsi / Rse, flux descendant", flux("descendant"), "0.17 / 0.04");
+  const erreur = x => (calculerParoi({ ...murBardage(), couches: [coucheTest("a", "PIR", "lambda", x)] }).erreurs[0] || {}).message;
+  egal("Message : épaisseur nulle", erreur({ ep: "0", lambda: "0,022" }), "Épaisseur : la valeur ne peut pas être nulle");
+  egal("Message : λ manquant", erreur({ ep: "10" }), "Lambda λ : valeur manquante");
+  const faux = { ...murBardage(), couches: [coucheTest("a", "PIR", "lambda", { ep: "1", lambda: "0,22" })] };
+  egal("Alerte : U > 1 avec isolant", alertesParoi(faux, calculerParoi(faux), false, [], []).length, 1);
+  egal("Alerte : U du mur > U d'une fenêtre", alertesParoi(faux, calculerParoi(faux), false, [{ nom: "F", u: 1.1 }], []).length, 2);
+  egal("PEB : mur à 0,16 conforme", comparerPEB("mur", m.uNorme).conforme, true);
+  egal("PEB : mur à 0,30 non conforme", comparerPEB("mur", 0.3).conforme, false);
+  // Cas obligatoire 2 : façade de 60 m²
+  const projetTest = f => ({ modeExercice: false, parois: [], facades: [f], deltaT: { mode: "temp", dt: "", ti: "20", te: "-8" } });
+  const b = calculerBatiment(projetTest(facadeTest("manuel", "0,17")));
+  const h = type => arrondir(b.lignes.filter(l => l.type === type).reduce((s, l) => s + l.h, 0), 2);
+  egal("Surface nette du mur (m²)", b.facades[0].nette, 52);
+  egal("H des fenêtres (W/K)", h("fenetre"), 6.6);
+  egal("H de la porte (W/K)", h("porte"), 2.6);
+  egal("H du mur (W/K)", h("mur"), 8.84);
+  egal("H_T (W/K)", arrondir(b.hT, 2), 18.04);
+  egal("ΔT entre 20 °C et −8 °C (K)", b.deltaT, 28);
+  egal("P = H_T × ΔT (W)", arrondir(b.p, 2), 505.12);
+  egal("H_T avec le U repris du Module 1, mode exercice", arrondir(calculerBatiment(projetExemple()).hT, 2), 18.04);
+  const petite = { ...facadeTest("manuel", "0,17"), l: "2", h: "2" };
+  egal("Message : ouvertures > surface brute", calculerBatiment(projetTest(petite)).erreurs[0].message, "La surface des ouvertures (8 m²) dépasse la surface brute (4 m²)");
+  return out;
+}
+</script>
+
+<!-- =====================================================================
+     2) INTERFACE
+     ===================================================================== -->
+<script id="interface">
+"use strict";
+const CLE = "calcul-thermique-v1";
+const $ = s => document.querySelector(s);
+const nouvelId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+/** Protège les textes saisis avant de les placer dans la page. */
+const esc = t => String(t ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const fmt = (x, d = 2) => arrondir(x, d).toLocaleString("fr-BE", { minimumFractionDigits: d, maximumFractionDigits: d });
+/** Nombre sans zéros inutiles (max. 6 décimales). */
+const libre = x => x.toLocaleString("fr-BE", { maximumFractionDigits: 6 });
+/** Valeur arrondie avec valeur exacte au survol ou au toucher. */
+const exact = (x, d = 2) => `<span class="exact" tabindex="0" data-exact="${libre(x)}">${fmt(x, d)}</span>`;
+const U_ = "W/(m²·K)", R_ = "m²·K/W";
+const options = (obj, choisi) => Object.entries(obj).map(([v, t]) => `<option value="${esc(v)}"${v === choisi ? " selected" : ""}>${esc(t)}</option>`).join("");
+
+/* ---------------------------- Données ---------------------------- */
+const creerCouche = () => ({ id: nouvelId(), nom: "", mode: "lambda", ep: "", lambda: "", r: "", vent: "non" });
+const creerParoi = nom => ({ id: nouvelId(), nom, type: "mur", flux: "horizontal", couches: [creerCouche()] });
+const creerProjet = nom => ({ id: nouvelId(), nom, modeExercice: false, parois: [], facades: [], deltaT: { mode: "direct", dt: "", ti: "", te: "" } });
+const biblioDepart = () => CONFIG.materiaux.map(([nom, l, isolant]) => ({ id: nouvelId(), nom, lambda: String(l).replace(".", ","), isolant }));
+
+/** Nettoie un projet importé : seuls les champs connus sont gardés, avec de nouveaux identifiants. */
+function normaliserProjet(p) {
+  if (!p || typeof p !== "object" || !Array.isArray(p.parois)) throw new Error("ce fichier ne contient pas de projet de calcul thermique");
+  const txt = v => typeof v === "string" ? v.slice(0, 200) : typeof v === "number" ? String(v).replace(".", ",") : "";
+  const parmi = (v, obj, defaut) => Object.hasOwn(obj, v) ? v : defaut;
+  const liste = v => Array.isArray(v) ? v.filter(x => x && typeof x === "object") : [];
+  const surf = v => v === "directe" ? "directe" : "dim";
+  const ids = new Map();
+  const dt = p.deltaT || {};
+  const parois = liste(p.parois).map(a => {
+    const id = nouvelId(), type = parmi(a.type, TYPES_PAROI, "mur");
+    ids.set(a.id, id);
+    return { id, nom: txt(a.nom), type, flux: parmi(a.flux, FLUX, FLUX_PAR_TYPE[type]), couches: liste(a.couches).map(c => ({
+      id: nouvelId(), nom: txt(c.nom), mode: parmi(c.mode, MODES_COUCHE, "lambda"), ep: txt(c.ep), lambda: txt(c.lambda), r: txt(c.r), vent: parmi(c.vent, VENTILATION, "non") })) };
+  });
+  return {
+    id: nouvelId(), nom: txt(p.nom) || "Projet importé", modeExercice: p.modeExercice === true, parois,
+    facades: liste(p.facades).map(f => ({
+      id: nouvelId(), nom: txt(f.nom), type: parmi(f.type, TYPES_FACADE, "mur"), modeSurface: surf(f.modeSurface), l: txt(f.l), h: txt(f.h), s: txt(f.s),
+      uSource: f.uSource === "manuel" || !f.uSource ? "manuel" : ids.get(f.uSource) || "supprimee", u: txt(f.u),
+      ouvertures: liste(f.ouvertures).map(o => ({ id: nouvelId(), nom: txt(o.nom), type: o.type === "porte" ? "porte" : "fenetre",
+        modeSurface: surf(o.modeSurface), l: txt(o.l), h: txt(o.h), s: txt(o.s), qte: txt(o.qte), u: txt(o.u) })) })),
+    deltaT: { mode: dt.mode === "temp" ? "temp" : "direct", dt: txt(dt.dt), ti: txt(dt.ti), te: txt(dt.te) }
+  };
+}
+const normaliserBiblio = b => (Array.isArray(b) ? b : []).filter(m => m && typeof m.nom === "string")
+  .map(m => ({ id: nouvelId(), nom: m.nom.slice(0, 200), lambda: String(m.lambda ?? "").slice(0, 30), isolant: m.isolant === true }));
+
+let etat;                 // { projets, actif, biblio }
+let onglet = "parois";    // onglet affiché
+let paroiOuverte = null;  // identifiant de la paroi affichée
+const projet = () => etat.projets.find(p => p.id === etat.actif) || etat.projets[0];
+
+/** Relit la sauvegarde du navigateur. Une sauvegarde illisible est mise de côté, jamais écrasée. */
+function charger() {
+  let brut = null;
+  try {
+    brut = localStorage.getItem(CLE);
+    if (brut) {
+      const e = JSON.parse(brut);
+      if (!Array.isArray(e.projets) || !e.projets.length || !Array.isArray(e.biblio)) throw new Error("format");
+      return e;
+    }
+  } catch (err) {
+    if (brut) {
+      try { localStorage.setItem(CLE + "-illisible-" + Date.now(), brut); } catch (_) { /* rien de plus à faire */ }
+      alerteStockage("La sauvegarde était illisible. Une copie a été mise de côté dans le navigateur et un projet vide a été ouvert.");
+    } else alerteStockage("Ce navigateur bloque la sauvegarde locale. Exportez votre projet avant de fermer la page.");
+  }
+  const p = creerProjet("Mon projet");
+  return { projets: [p], actif: p.id, biblio: biblioDepart() };
+}
+function alerteStockage(texte) { const a = $("#alerteStockage"); a.textContent = texte; a.hidden = !texte; }
+let stockageEnPanne = false;
+function sauver() {
+  try {
+    localStorage.setItem(CLE, JSON.stringify(etat));
+    if (stockageEnPanne) { stockageEnPanne = false; alerteStockage(""); }
+  } catch (_) {
+    stockageEnPanne = true;
+    alerteStockage("La sauvegarde automatique a échoué. Exportez votre projet avant de fermer la page.");
+  }
+}
+
+/* ------------------------ Petits composants ------------------------ */
+function champ(obj, id, nom, label, valeur, { texte = false, signe = false, ph = "" } = {}) {
+  const ref = `${id}-${nom}`;
+  return `<div class="champ"><label for="${ref}">${label}</label>
+    <input id="${ref}" data-obj="${obj}" data-id="${id}" data-champ="${nom}" value="${esc(valeur)}" placeholder="${esc(ph)}" autocomplete="off"
+      ${texte || signe ? "" : 'inputmode="decimal"'} aria-describedby="${ref}-msg"><p class="msg" id="${ref}-msg"></p></div>`;
+}
+function liste(obj, id, nom, label, valeurs, choisi) {
+  const ref = `${id}-${nom}`;
+  return `<div class="champ"><label for="${ref}">${label}</label><select id="${ref}" data-obj="${obj}" data-id="${id}" data-champ="${nom}">${options(valeurs, choisi)}</select><p class="msg" id="${ref}-msg"></p></div>`;
+}
+/** Place les messages d'erreur sous les champs concernés. */
+function afficherErreurs(erreurs) {
+  document.querySelectorAll("#vue .msg").forEach(m => { m.textContent = ""; });
+  document.querySelectorAll("#vue input.faux").forEach(i => { i.classList.remove("faux"); i.removeAttribute("aria-invalid"); });
+  for (const e of erreurs) {
+    const m = e.champ && document.getElementById(`${e.id}-${e.champ}-msg`);
+    if (!m) continue;
+    m.textContent = e.message;
+    const i = document.getElementById(`${e.id}-${e.champ}`);
+    // Un champ simplement vide garde un fond neutre ; une valeur fausse passe en rouge
+    if (i && i.value.trim()) { i.classList.add("faux"); i.setAttribute("aria-invalid", "true"); }
+  }
+}
+let minuterieToast;
+function toast(texte, annuler) {
+  const t = $("#toast");
+  t.innerHTML = `<span>${esc(texte)}</span>`;
+  if (annuler) {
+    const b = document.createElement("button");
+    b.textContent = "Annuler";
+    b.onclick = () => { t.hidden = true; annuler(); };
+    t.append(b);
+  }
+  t.hidden = false;
+  clearTimeout(minuterieToast);
+  minuterieToast = setTimeout(() => { t.hidden = true; }, 7000);
+}
+/** Fenêtre de confirmation, avec un champ de texte facultatif. Renvoie null si on annule. */
+function demander({ titre, texte = "", valeur, ok = "Valider", danger = false }) {
+  const d = $("#dialogue");
+  d.innerHTML = `<form method="dialog"><h2>${esc(titre)}</h2>${texte ? `<p>${esc(texte)}</p>` : ""}
+    ${valeur === undefined ? "" : `<div class="champ"><label for="dlg">Nom</label><input id="dlg" value="${esc(valeur)}" maxlength="200" required autocomplete="off"></div>`}
+    <div class="ligne"><button type="button" id="dlgNon">Annuler</button><button value="ok" class="${danger ? "danger" : "principal"}">${esc(ok)}</button></div></form>`;
+  d.returnValue = "";
+  $("#dlgNon").onclick = () => d.close("");
+  d.showModal();
+  if (valeur !== undefined) $("#dlg").select();
+  return new Promise(fin => { d.onclose = () => fin(d.returnValue === "ok" ? (valeur === undefined ? true : $("#dlg").value.trim() || null) : null); });
+}
+
+/** Sur petit écran : résultat toujours visible, avec un lien vers le détail. */
+const raccourci = `<button class="principal raccourci" data-action="voir-resultats"></button>`;
+const majRaccourci = html => { $(".raccourci").innerHTML = html + " ↓"; };
+
+/* ---------------------- MODULE 1 : affichage ---------------------- */
+/** Toutes les fenêtres du projet dont U est connu (Modules 1 et 2). */
+function fenetresDuProjet(p) {
+  const f = [];
+  for (const a of p.parois) if (a.type === "fenetre") { const r = calculerParoi(a); if (r.valide) f.push({ nom: a.nom || "Fenêtre", u: uRetenu(r, p.modeExercice) }); }
+  for (const x of p.facades) for (const o of x.ouvertures) { const u = lireNombre(o.u); if (o.type === "fenetre" && u > 0) f.push({ nom: o.nom || "Fenêtre", u }); }
+  return f;
+}
+
+function vueParois() {
+  const p = projet();
+  const a = p.parois.find(x => x.id === paroiOuverte) || p.parois[0];
+  paroiOuverte = a ? a.id : null;
+  if (!a) return `<div class="carte vide"><h2>Aucune paroi dans ce projet</h2>
+    <p>Une paroi est un mur, une toiture, un plancher… décrit couche par couche.</p>
+    <div class="ligne" style="justify-content:center"><button class="principal" data-action="paroi-ajouter">Ajouter une paroi</button><button data-action="exemple">Ouvrir l'exemple du cours</button></div></div>`;
+  return `<div class="choix" role="group" aria-label="Parois du projet">${p.parois.map(x => `<button data-action="paroi-ouvrir" data-id="${x.id}" aria-pressed="${x.id === a.id}">${esc(x.nom || "Sans nom")}</button>`).join("")}
+    <button data-action="paroi-ajouter">+ Ajouter une paroi</button></div>
+  <div class="colonnes"><div>
+    <div class="carte"><div class="grille">
+      ${champ("paroi", a.id, "nom", "Nom de la paroi", a.nom, { texte: true })}
+      ${liste("paroi", a.id, "type", "Type", TYPES_PAROI, a.type)}
+      ${liste("paroi", a.id, "flux", "Flux de chaleur", FLUX, a.flux)}</div>
+      <p class="aide">Changer le type adapte le flux de chaleur. Vous pouvez ensuite le modifier.</p>
+      ${a.type === "fenetre" || a.type === "porte" ? `<p class="etat info">Pour une ${a.type === "fenetre" ? "fenêtre" : "porte"}, le U officiel vient de la fiche du fabricant. Saisissez-le directement dans le Module 2. Le calcul par couches ne tient pas compte du châssis.</p>` : ""}
+      <div class="ligne"><button data-action="paroi-dupliquer" data-id="${a.id}">Dupliquer</button><button class="danger" data-action="paroi-supprimer" data-id="${a.id}">Supprimer la paroi</button></div>
+    </div>
+    <div class="carte"><h2>Couches</h2><p class="cote">Côté extérieur</p>
+      ${a.couches.map((c, i) => vueCouche(c, i, a.couches.length)).join("")}
+      <p class="cote">Côté intérieur</p>
+      <button class="principal" data-action="couche-ajouter" data-id="${a.id}">+ Ajouter une couche</button>
+    </div>${raccourci}</div>
+    <div class="carte collant" id="blocResultats"><h2>Résultats</h2>
+      <label class="bascule"><input type="checkbox" data-obj="projet" data-champ="modeExercice"${p.modeExercice ? " checked" : ""}> <span><strong>Mode exercice</strong> : sans Rsi ni Rse</span></label>
+      <div id="resultats"></div></div>
+  </div>`;
+}
+
+function vueCouche(c, i, n) {
+  const forte = c.mode === "air" && c.vent === "forte";
+  return `<div class="couche" data-couche="${c.id}"><div class="tete"><strong>${i + 1}. <span data-titre="${c.id}"></span></strong>
+      <button class="icone" data-action="couche-monter" data-id="${c.id}" aria-label="Déplacer vers l'extérieur" title="Vers l'extérieur"${i ? "" : " disabled"}>↑</button>
+      <button class="icone" data-action="couche-descendre" data-id="${c.id}" aria-label="Déplacer vers l'intérieur" title="Vers l'intérieur"${i < n - 1 ? "" : " disabled"}>↓</button>
+      <button class="icone danger" data-action="couche-supprimer" data-id="${c.id}" aria-label="Supprimer la couche" title="Supprimer">✕</button></div>
+    <div class="grille">
+      ${liste("couche", c.id, "mode", "Donnée connue", MODES_COUCHE, c.mode)}
+      ${c.mode === "air" ? liste("couche", c.id, "vent", "Ventilation de la lame", VENTILATION, c.vent) : ""}
+      ${c.mode === "lambda" ? `<div class="champ"><label for="${c.id}-biblio">Bibliothèque</label><select id="${c.id}-biblio" data-biblio="${c.id}"><option value="">Choisir…</option>${
+        etat.biblio.map(m => `<option value="${m.id}">${esc(m.nom)} (λ ${esc(m.lambda || "?")})</option>`).join("")}</select></div>` : ""}
+      ${champ("couche", c.id, "nom", "Nom du matériau", c.nom, { texte: true, ph: c.mode === "air" ? "Lame d'air" : "" })}
+      ${champ("couche", c.id, "ep", `Épaisseur (cm)${c.mode === "lambda" ? "" : ", facultatif"}`, c.ep)}
+      ${c.mode === "lambda" ? champ("couche", c.id, "lambda", "λ en W/(m·K)", c.lambda) : ""}
+      ${c.mode !== "lambda" && !forte ? champ("couche", c.id, "r", `R en ${R_}`, c.r) : ""}
+    </div><p class="resume" data-resume="${c.id}"></p></div>`;
+}
+
+/** Met à jour les résultats sans toucher aux champs en cours de saisie. */
+function majParois() {
+  const p = projet(), a = p.parois.find(x => x.id === paroiOuverte);
+  if (!a) return;
+  const r = calculerParoi(a);
+  afficherErreurs(r.erreurs);
+  document.querySelector(`.choix [data-id="${a.id}"]`).textContent = a.nom || "Sans nom";
+  r.lignes.forEach((l, i) => {
+    const c = a.couches[i];
+    $(`[data-couche="${l.id}"]`).classList.toggle("exclue", l.exclue);
+    $(`[data-titre="${l.id}"]`).textContent = c.nom.trim() || (c.mode === "air" ? "Lame d'air" : "Nouvelle couche");
+    $(`[data-resume="${l.id}"]`).textContent = l.exclue ? `Exclue du calcul (${l.note})`
+      : l.r === null ? "" : c.mode === "lambda" ? `R = ${libre(l.d)} m ÷ ${libre(l.lambda)} = ${fmt(l.r, 3)} ${R_}`
+      : `R = ${fmt(l.r, 3)} ${R_}${l.note ? ` (${l.note})` : ""}`;
+  });
+  $("#resultats").innerHTML = resultatsParoi(p, a, r);
+  majRaccourci(r.valide ? `U = ${fmt(uRetenu(r, p.modeExercice))} ${U_}` : "Calcul incomplet");
+}
+
+function listeErreurs(erreurs, nomDe) {
+  return `<div class="etat alerte"><strong>Calcul incomplet</strong><ul>${erreurs.map(e => `<li>${esc((e.id ? nomDe(e) + " : " : "") + e.message)}</li>`).join("")}</ul></div>`;
+}
+
+/** Bloc de résultats, utilisé à l'écran et dans le rapport imprimé. */
+function resultatsParoi(p, a, r) {
+  if (!r.valide) return listeErreurs(r.erreurs, e => { const i = a.couches.findIndex(c => c.id === e.id); return `Couche ${i + 1}${a.couches[i].nom.trim() ? ` « ${a.couches[i].nom.trim()} »` : ""}`; });
+  const ex = p.modeExercice, total = ex ? r.sommeR : r.rT, peb = comparerPEB(a.type, r.uNorme);
+  const bloc = (actif, titre, symbole, rv, u) => `<div class="resultat${actif ? " actif" : ""}"><div class="titre">${titre}</div>
+    <div class="grand">U = ${exact(u)}</div><div class="unite">${U_}</div><div>${symbole} = ${exact(rv)} <span class="unite">${R_}</span></div></div>`;
+  const pct = x => fmt(100 * x / total, 1);
+  const rs = (nom, v) => ex ? "" : `<tr><td>${nom}</td><td></td><td></td><td>${exact(v, 3)}</td><td>${pct(v)}</td></tr>`;
+  const alertes = alertesParoi(a, r, ex, fenetresDuProjet(p), etat.biblio);
+  // Cas où l'arrondi affiché semble conforme alors que la valeur exacte ne l'est pas
+  const limite = !peb.conforme && arrondir(r.uNorme, 2) <= peb.max ? ` La valeur exacte (${libre(r.uNorme)}) dépasse la limite, même si l'arrondi l'atteint juste.` : "";
+  return `<div class="duo">${bloc(!ex, "Avec Rsi et Rse (norme)", "R<sub>T</sub>", r.rT, r.uNorme)}${bloc(ex, "Sans Rsi ni Rse (exercice)", "ΣR", r.sommeR, r.uExercice)}</div>
+    ${alertes.length ? `<div class="etat alerte"><strong>⚠ Vérifiez une virgule ou une unité</strong><ul>${alertes.map(t => `<li>${esc(t)}</li>`).join("")}</ul></div>` : ""}
+    <div class="etat ${peb.conforme ? "ok" : "non"}"><strong>${peb.conforme ? "✔ Conforme" : "✘ Non conforme"}</strong> à l'exigence PEB : U ${peb.conforme ? "≤" : ">"} ${fmt(peb.max)} ${U_}.${limite}
+      <br><small>Comparaison faite avec Rsi et Rse. Exigence à vérifier dans l'annexe PEB en vigueur.</small></div>
+    <div class="defile"><table><thead><tr><th>Couche</th><th>d (m)</th><th>λ</th><th>R</th><th>% de ${ex ? "ΣR" : "R<sub>T</sub>"}</th></tr></thead><tbody>
+      ${rs(r.forte ? "Rse (= Rsi, lame ventilée)" : "Rse (extérieur)", r.rse)}
+      ${r.lignes.map(l => `<tr${l.exclue ? ' class="exclue"' : ""}><td>${esc(l.nom)}${l.note ? `<br><small>${esc(l.note)}</small>` : ""}</td><td>${l.d === null ? "–" : libre(l.d)}</td><td>${l.lambda === null ? "–" : libre(l.lambda)}</td>
+        ${l.exclue ? '<td colspan="2">exclue</td>' : `<td>${exact(l.r, 3)}</td><td>${pct(l.r)}</td>`}</tr>`).join("")}
+      ${rs("Rsi (intérieur)", r.rsi)}
+      <tr class="total"><td>${ex ? "ΣR (sans Rsi ni Rse)" : "R<sub>T</sub>"}</td><td></td><td></td><td>${exact(total)}</td><td>100</td></tr></tbody></table></div>`;
+}
+
+/* ---------------------- MODULE 2 : affichage ---------------------- */
+const creerFacade = nom => ({ id: nouvelId(), nom, type: "mur", modeSurface: "dim", l: "", h: "", s: "", uSource: "manuel", u: "", ouvertures: [] });
+const creerOuverture = type => ({ id: nouvelId(), nom: "", type, modeSurface: "dim", l: "", h: "", s: "", qte: "1", u: "" });
+const SURFACES = { dim: "Dimensions", directe: "Surface directe" };
+const champsSurface = (obj, o, largeur) => liste(obj, o.id, "modeSurface", "Surface donnée par", SURFACES, o.modeSurface) +
+  (o.modeSurface === "directe" ? champ(obj, o.id, "s", `Surface${obj === "facade" ? " brute" : ""} (m²)`, o.s)
+    : champ(obj, o.id, "l", `${largeur} (m)`, o.l) + champ(obj, o.id, "h", "Hauteur (m)", o.h));
+
+function vueBatiment() {
+  const p = projet(), d = p.deltaT;
+  if (!p.facades.length) return `<div class="carte vide"><h2>Aucune façade dans ce projet</h2>
+    <p>Ajoutez une façade, une toiture ou un plancher, puis ses fenêtres et ses portes.</p><button class="principal" data-action="facade-ajouter">Ajouter une façade</button></div>`;
+  return `<div class="colonnes"><div>${p.facades.map(vueFacade).join("")}
+    <button class="principal" data-action="facade-ajouter" style="margin-bottom:1rem">+ Ajouter une façade ou une paroi</button>
+    <div class="carte"><h2>Écart de température (facultatif)</h2><p class="aide">Sert à calculer la puissance perdue P = H<sub>T</sub> × ΔT.</p><div class="grille">
+      ${liste("dt", "dt", "mode", "Donnée connue", { direct: "ΔT", temp: "T int. et ext." }, d.mode)}
+      ${d.mode === "direct" ? champ("dt", "dt", "dt", "ΔT (K)", d.dt) : champ("dt", "dt", "ti", "Intérieur (°C)", d.ti, { signe: true }) + champ("dt", "dt", "te", "Extérieur (°C)", d.te, { signe: true })}
+    </div></div>${raccourci}</div>
+    <div class="carte collant" id="blocResultats"><h2>Résultats</h2>
+      <label class="bascule"><input type="checkbox" data-obj="projet" data-champ="modeExercice"${p.modeExercice ? " checked" : ""}> <span><strong>Mode exercice</strong> : U repris du Module 1 sans Rsi ni Rse</span></label>
+      <div id="resultats"></div></div></div>`;
+}
+
+function vueFacade(f) {
+  const parois = projet().parois.filter(a => a.type !== "fenetre" && a.type !== "porte" || a.id === f.uSource);
+  const sources = { manuel: "Saisi à la main" };
+  for (const a of parois) sources[a.id] = `Paroi : ${a.nom || "Sans nom"}`;
+  if (!Object.hasOwn(sources, f.uSource)) sources[f.uSource] = "Paroi supprimée";
+  return `<div class="carte"><div class="ligne entre"><h2 data-titre="${f.id}"></h2><button class="danger" data-action="facade-supprimer" data-id="${f.id}">Supprimer</button></div>
+    <div class="grille" style="margin-top:.6rem">
+      ${champ("facade", f.id, "nom", "Nom", f.nom, { texte: true })}
+      ${liste("facade", f.id, "type", "Type", TYPES_FACADE, f.type)}
+      ${champsSurface("facade", f, "Longueur")}
+      ${liste("facade", f.id, "uSource", "U de la paroi", sources, f.uSource)}
+      ${f.uSource === "manuel" ? champ("facade", f.id, "u", `U en ${U_}`, f.u) : ""}</div>
+    <p class="resume" data-resume="${f.id}"></p><p class="msg" id="${f.id}-ouvertures-msg" role="alert"></p>
+    <p class="cote">Ouvertures</p>
+    ${f.ouvertures.map(o => `<div class="couche"><div class="tete"><strong data-titre="${o.id}"></strong><button class="icone danger" data-action="ouverture-supprimer" data-id="${o.id}" aria-label="Supprimer l'ouverture" title="Supprimer">✕</button></div>
+      <div class="grille">
+        ${liste("ouverture", o.id, "type", "Type", { fenetre: "Fenêtre", porte: "Porte" }, o.type)}
+        ${champ("ouverture", o.id, "nom", "Nom (facultatif)", o.nom, { texte: true })}
+        ${champsSurface("ouverture", o, "Largeur")}
+        ${champ("ouverture", o.id, "qte", "Quantité", o.qte)}
+        ${champ("ouverture", o.id, "u", `${o.type === "porte" ? "Ud" : "Uw"} en ${U_}`, o.u)}
+      </div><p class="resume" data-resume="${o.id}"></p></div>`).join("")}
+    <div class="ligne"><button data-action="ouverture-fenetre" data-id="${f.id}">+ Fenêtre</button><button data-action="ouverture-porte" data-id="${f.id}">+ Porte</button></div></div>`;
+}
+
+function majBatiment() {
+  const p = projet();
+  if (!p.facades.length) return;
+  const r = calculerBatiment(p);
+  afficherErreurs([...r.erreurs, ...r.errDT]);
+  p.facades.forEach((f, i) => {
+    const s = r.facades[i], l = r.lignes.find(x => x.id === f.id);
+    $(`[data-titre="${f.id}"]`).textContent = f.nom.trim() || "Façade";
+    $(`[data-resume="${f.id}"]`).textContent = s.nette === null ? ""
+      : `Surface nette : ${fmt(s.brute)} − ${fmt(s.ouvertures)} = ${fmt(s.nette)} m²${l ? `. U utilisé : ${libre(l.u)} ${U_}` : ""}`;
+    for (const o of f.ouvertures) {
+      const x = r.lignes.find(y => y.id === o.id), uo = lireNombre(o.u);
+      $(`[data-titre="${o.id}"]`).textContent = o.nom.trim() || (o.type === "porte" ? "Porte" : "Fenêtre");
+      const peb = uo > 0 ? comparerPEB(o.type, uo) : null;
+      $(`[data-resume="${o.id}"]`).textContent = (x ? `Surface : ${fmt(x.a)} m². ` : "") + (peb ? `${peb.conforme ? "✔ Conforme" : "✘ Non conforme"} PEB (max. ${fmt(peb.max)})` : "");
+    }
+  });
+  $("#resultats").innerHTML = resultatsBatiment(p, r);
+  majRaccourci(r.valide ? `H<sub>T</sub> = ${fmt(r.hT)} W/K` : "Calcul incomplet");
+}
+
+/** Bloc de résultats, utilisé à l'écran et dans le rapport imprimé. */
+function resultatsBatiment(p, r) {
+  const noms = new Map();
+  p.facades.forEach((f, i) => { const n = f.nom.trim() || `Façade ${i + 1}`; noms.set(f.id, n); f.ouvertures.forEach((o, j) => noms.set(o.id, `${n}, ${o.nom.trim() || `ouverture ${j + 1}`}`)); });
+  if (!r.valide) return listeErreurs(r.erreurs, e => noms.get(e.id));
+  const pct = (x, t) => fmt(100 * x / t, 1), plusieurs = p.facades.length > 1, opaques = new Set(p.facades.map(f => f.id));
+  const nom = l => esc(plusieurs && !opaques.has(l.id) ? `${l.nom}, ${l.facade}` : l.nom);
+  const symbole = l => l.type === "fenetre" ? "Uw " : l.type === "porte" ? "Ud " : "";
+  const max = Math.max(...r.lignes.map(l => l.h));
+  const importe = p.facades.some(f => f.uSource !== "manuel");
+  return `<div class="duo"><div class="resultat actif"><div class="titre">Coefficient de transfert</div><div class="grand">H<sub>T</sub> = ${exact(r.hT)}</div><div class="unite">W/K</div></div>
+      <div class="resultat"><div class="titre">Puissance perdue</div>${r.p === undefined ? `<p class="aide">${r.errDT.length ? "Corrigez l'écart de température." : "Saisissez un écart de température pour obtenir P."}</p>`
+        : `<div class="grand">P = ${exact(r.p, 0)}</div><div class="unite">W, pour ΔT = ${libre(r.deltaT)} K</div>`}</div></div>
+    ${importe && p.modeExercice ? `<div class="etat alerte"><strong>Mode exercice actif</strong> : les U repris du Module 1 sont calculés sans Rsi ni Rse. Pour un vrai bâtiment, désactivez-le.</div>` : ""}
+    <div class="etat info"><strong>Calcul sans ponts thermiques.</strong> Les parois vers le sol ou un local non chauffé sont comptées comme si elles donnaient sur l'extérieur.</div>
+    <div class="defile"><table><thead><tr><th>Élément</th><th>U</th><th>A (m²)</th><th>H (W/K)</th><th>% de H<sub>T</sub></th><th>% surface</th></tr></thead><tbody>
+      ${r.lignes.map(l => `<tr><td>${nom(l)}</td><td>${symbole(l)}${libre(l.u)}</td><td>${exact(l.a)}</td><td>${exact(l.h)}</td><td>${pct(l.h, r.hT)}</td><td>${pct(l.a, r.surface)}</td></tr>`).join("")}
+      <tr class="total"><td>Total</td><td></td><td>${exact(r.surface)}</td><td>${exact(r.hT)}</td><td>100</td><td>100</td></tr></tbody></table></div>
+    <h3 style="margin-top:1.2rem">Part de chaque élément dans H<sub>T</sub></h3>
+    <div class="barres">${[...r.lignes].sort((a, b) => b.h - a.h).map(l => `<div class="barre" title="${nom(l)} : ${fmt(l.h)} W/K"><div class="nom"><span>${nom(l)}</span><span>${pct(l.h, r.hT)} %</span></div>
+      <div class="piste"><div class="plein" style="width:${(100 * l.h / max).toFixed(2)}%"></div></div></div>`).join("")}</div>`;
+}
+const rapportBatiment = p => p.facades.length ? `<section><h2>Coefficient de transfert H</h2>${resultatsBatiment(p, calculerBatiment(p))}</section>` : "";
+
+/* ------------------- Bibliothèque de matériaux ------------------- */
+function vueMateriaux() {
+  return `<div class="carte"><div class="ligne entre"><h2>Bibliothèque de matériaux</h2>
+      <div class="ligne"><button class="principal" data-action="mat-ajouter">+ Ajouter un matériau</button><button data-action="mat-retablir">Rétablir la liste de départ</button></div></div>
+    <p class="etat alerte"><strong>Valeurs indicatives.</strong> La valeur λ déclarée par le fabricant (fiche technique ou ATG) prime toujours.</p>
+    <p class="aide">Modifier un λ ici ne change pas les parois déjà saisies. La case « Isolant » sert à l'alerte de cohérence.</p>
+    <table class="table-biblio"><thead><tr><th>Matériau</th><th>λ en W/(m·K)</th><th>Isolant</th><th></th></tr></thead><tbody>
+    ${etat.biblio.map(m => `<tr><td><input aria-label="Nom du matériau" id="${m.id}-nom" data-obj="mat" data-id="${m.id}" data-champ="nom" value="${esc(m.nom)}" autocomplete="off"></td>
+      <td><input aria-label="Lambda" id="${m.id}-lambda" data-obj="mat" data-id="${m.id}" data-champ="lambda" value="${esc(m.lambda)}" inputmode="decimal" autocomplete="off"><p class="msg" id="${m.id}-lambda-msg"></p></td>
+      <td><input type="checkbox" aria-label="Isolant" data-obj="mat" data-id="${m.id}" data-champ="isolant"${m.isolant ? " checked" : ""}></td>
+      <td><button class="icone danger" data-action="mat-supprimer" data-id="${m.id}" aria-label="Supprimer ${esc(m.nom)}">✕</button></td></tr>`).join("")}</tbody></table></div>`;
+}
+function majMateriaux() {
+  const erreurs = [];
+  etat.biblio.forEach(m => lirePositif(m.lambda, erreurs, m.id, "lambda", "λ"));
+  afficherErreurs(erreurs);
+}
+
+/* ------------------------- Aide et tests ------------------------- */
+function vueAide() {
+  const t = lancerTests(), ok = t.filter(x => x.ok).length, E = CONFIG.exigencesPEB;
+  return `<div class="colonnes"><div>
+    <div class="carte"><h2>Formules</h2>
+      <p><strong>Résistance d'une couche</strong> : R = d ÷ λ (d en m, λ en W/(m·K))</p>
+      <p><strong>Résistance totale</strong> : R<sub>T</sub> = Rsi + ΣR + Rse, en ${R_}</p>
+      <p><strong>Coefficient U</strong> : U = 1 ÷ R<sub>T</sub>, en ${U_}</p>
+      <p><strong>Coefficient H</strong> : H = U × A, en W/K, puis H<sub>T</sub> = Σ(U × A)</p>
+      <p><strong>Puissance perdue</strong> : P = H<sub>T</sub> × ΔT, en W</p>
+      <h3 style="margin-top:1rem">Rsi et Rse (${R_})</h3>
+      <table><thead><tr><th>Flux</th><th>Rsi</th><th>Rse</th></tr></thead><tbody>${Object.entries(CONFIG.resistancesSuperficielles).map(([f, v]) => `<tr><td>${FLUX[f]}</td><td>${fmt(v.rsi)}</td><td>${fmt(v.rse)}</td></tr>`).join("")}</tbody></table>
+      <p class="aide">Avec une lame d'air fortement ventilée, Rse prend la valeur de Rsi.</p></div>
+    <div class="carte"><h2>Lames d'air</h2>
+      <p><strong>Non ventilée</strong> : R saisi, sans changement.</p>
+      <p><strong>Faiblement ventilée</strong> : saisissez le R de la lame <em>non ventilée</em>, l'application le divise par ${CONFIG.diviseurLameFaible}.</p>
+      <p><strong>Fortement ventilée</strong> : la lame et toutes les couches extérieures sont exclues.</p>
+      <p class="aide">La division par 2 est une règle simplifiée. L'édition 2017 de la norme NBN EN ISO 6946 utilise une interpolation selon la surface des ouvertures. Pour un dossier officiel, vérifiez la règle demandée.</p></div>
+    <div class="carte"><h2>Exigences PEB Wallonie</h2><p class="etat alerte"><strong>À vérifier</strong> dans l'annexe en vigueur de la réglementation PEB wallonne.</p>
+      <table><thead><tr><th>Élément</th><th>U max en ${U_}</th></tr></thead><tbody>
+      ${[["Murs", E.mur], ["Toitures et plafonds", E.toiture], ["Planchers", E.plancher], ["Fenêtres (Uw)", E.fenetre], ["Vitrage seul (Ug)", E.vitrage], ["Portes (Ud)", E.porte]].map(([n, v]) => `<tr><td>${n}</td><td>${fmt(v)}</td></tr>`).join("")}</tbody></table></div>
+    </div><div>
+    <div class="carte"><h2>Exemple du cours</h2><p>Ouvre un nouveau projet avec le mur à bardage et la façade de 60 m². Vos projets ne changent pas.</p><button data-action="exemple">Ouvrir l'exemple</button></div>
+    <div class="carte"><h2>Sauvegarde complète</h2><p>Un seul fichier avec tous vos projets et votre bibliothèque. Utile pour changer d'appareil.</p><button data-action="exporter-tout">Exporter tous les projets</button></div>
+    <div class="carte"><h2>Tests automatiques</h2><p class="etat ${ok === t.length ? "ok" : "non"}"><strong>${ok === t.length ? "✔" : "✘"} ${ok} tests réussis sur ${t.length}</strong></p>
+      <div class="defile"><table class="tests"><thead><tr><th>Test</th><th>Obtenu</th><th>Attendu</th><th></th></tr></thead><tbody>${t.map(x => { const v = y => typeof y === "number" ? libre(y) : y === true ? "oui" : y === false ? "non" : esc(String(y).replace(/(\d)\.(\d)/g, "$1,$2")); return `<tr><td>${esc(x.nom).replace(/([RH])_T/g, "$1<sub>T</sub>")}</td><td>${v(x.obtenu)}</td><td>${v(x.attendu)}</td><td>${x.ok ? "✔" : "✘"}</td></tr>`; }).join("")}</tbody></table></div></div>
+    </div></div>`;
+}
+
+/* --------------------------- Rapport --------------------------- */
+function construireRapport() {
+  const p = projet();
+  $("#rapport").innerHTML = `<h1>${esc(p.nom)}</h1><p>Calcul thermique du ${new Date().toLocaleDateString("fr-BE")}${p.modeExercice ? ". <strong>Mode exercice : sans Rsi ni Rse</strong>" : ""}</p>
+    ${p.parois.map(a => `<section><h2>${esc(a.nom || "Sans nom")}</h2><p>${TYPES_PAROI[a.type]}, flux ${FLUX[a.flux].toLowerCase()}. Couches de l'extérieur vers l'intérieur.</p>${resultatsParoi(p, a, calculerParoi(a))}</section>`).join("")}
+    ${rapportBatiment(p)}
+    ${p.parois.length || p.facades.length ? "" : "<p>Ce projet est vide.</p>"}
+    <p><small>λ en W/(m·K), R en ${R_}. La valeur λ déclarée par le fabricant (fiche technique ou ATG) prime toujours.</small></p>`;
+}
+
+/* ------------------------ Affichage général ------------------------ */
+const VUES = { parois: [vueParois, majParois], batiment: [vueBatiment, majBatiment], materiaux: [vueMateriaux, majMateriaux], aide: [vueAide, () => {}] };
+function mettreAJour() { VUES[onglet][1](); }
+function afficher() {
+  // On garde la position et le champ actif pour ne pas gêner la saisie
+  const y = scrollY, act = document.activeElement;
+  const cle = act && (act.id ? "#" + CSS.escape(act.id) : act.dataset.action ? `[data-action="${act.dataset.action}"][data-id="${act.dataset.id || ""}"]` : "");
+  const p = projet();
+  etat.actif = p.id;
+  $("#choixProjet").innerHTML = options(Object.fromEntries(etat.projets.map(x => [x.id, x.nom])), p.id);
+  document.title = p.nom + " – Calcul thermique";
+  document.querySelectorAll("[data-onglet]").forEach(b => b.setAttribute("aria-selected", b.dataset.onglet === onglet));
+  $("#vue").innerHTML = VUES[onglet][0]();
+  mettreAJour();
+  if (cle) { const e = document.querySelector(cle); if (e && !e.disabled) e.focus({ preventScroll: true }); }
+  scrollTo(0, y);
+}
+/** Enregistre puis réaffiche. */
+function valider() { sauver(); afficher(); }
+
+/* --------------------- Recherche d'un objet --------------------- */
+function trouver(obj, id) {
+  const p = projet();
+  switch (obj) {
+    case "projet": return p;
+    case "paroi": return p.parois.find(x => x.id === id);
+    case "couche": return p.parois.flatMap(x => x.couches).find(x => x.id === id);
+    case "facade": return p.facades.find(x => x.id === id);
+    case "ouverture": return p.facades.flatMap(x => x.ouvertures).find(x => x.id === id);
+    case "dt": return p.deltaT;
+    case "mat": return etat.biblio.find(x => x.id === id);
+  }
+}
+const listeDe = (cle, id) => projet()[cle === "couches" ? "parois" : "facades"].map(x => x[cle]).find(l => l.some(x => x.id === id));
+
+/* --------------------------- Événements --------------------------- */
+document.addEventListener("input", ev => {
+  const e = ev.target;
+  if (!e.dataset.obj) return;
+  $("#toast").hidden = true;
+  const o = trouver(e.dataset.obj, e.dataset.id);
+  if (!o) return;
+  o[e.dataset.champ] = e.type === "checkbox" ? e.checked : e.value;
+  if (e.dataset.obj === "paroi" && e.dataset.champ === "type") o.flux = FLUX_PAR_TYPE[o.type];
+  sauver();
+  // Une liste déroulante peut changer les champs visibles : on réaffiche tout
+  if (e.tagName === "SELECT") afficher(); else mettreAJour();
+});
+document.addEventListener("change", ev => {
+  const e = ev.target;
+  if (e.id === "choixProjet") { etat.actif = e.value; paroiOuverte = null; valider(); }
+  else if (e.dataset.biblio && e.value) {
+    const c = trouver("couche", e.dataset.biblio), m = etat.biblio.find(x => x.id === e.value);
+    c.nom = m.nom; c.lambda = m.lambda; valider();
+  } else if (e.id === "fichier") importer(e);
+});
+
+const ACTIONS = {
+  async "projet-nouveau"() { const nom = await demander({ titre: "Nouveau projet", valeur: "Nouveau projet", ok: "Créer" }); if (nom) ouvrirProjet(creerProjet(nom)); },
+  async "projet-renommer"() { const nom = await demander({ titre: "Renommer le projet", valeur: projet().nom, ok: "Renommer" }); if (nom) { projet().nom = nom; valider(); } },
+  async "projet-supprimer"() {
+    const p = projet();
+    if (!await demander({ titre: "Supprimer ce projet ?", texte: `« ${p.nom} » sera effacé de cet appareil. Exportez-le d'abord si vous voulez le garder.`, ok: "Supprimer", danger: true })) return;
+    etat.projets = etat.projets.filter(x => x !== p);
+    if (!etat.projets.length) etat.projets.push(creerProjet("Mon projet"));
+    etat.actif = etat.projets[0].id; paroiOuverte = null; valider();
+  },
+  exporter() { telecharger(projet().nom, { format: CLE, type: "projet", projets: [projet()] }); },
+  "exporter-tout"() { telecharger("calcul-thermique-sauvegarde", { format: CLE, type: "sauvegarde", projets: etat.projets, biblio: etat.biblio }); },
+  importer() { $("#fichier").click(); },
+  "voir-resultats"() { $("#blocResultats").scrollIntoView({ block: "start" }); },
+  imprimer() { construireRapport(); print(); },
+  exemple() { ouvrirProjet(normaliserProjet(projetExemple())); onglet = "parois"; afficher(); },
+
+  "paroi-ouvrir"(id) { paroiOuverte = id; afficher(); },
+  "paroi-ajouter"() { const p = projet(), a = creerParoi(`Paroi ${p.parois.length + 1}`); p.parois.push(a); paroiOuverte = a.id; valider(); },
+  "paroi-dupliquer"(id) {
+    const a = structuredClone(trouver("paroi", id));
+    a.id = nouvelId(); a.nom += " (copie)"; a.couches.forEach(c => { c.id = nouvelId(); });
+    projet().parois.push(a); paroiOuverte = a.id; valider();
+  },
+  async "paroi-supprimer"(id) {
+    const p = projet(), a = trouver("paroi", id), usages = p.facades.filter(f => f.uSource === id).length;
+    if (!await demander({ titre: "Supprimer cette paroi ?", texte: `« ${a.nom} » sera effacée.${usages ? ` Son U est utilisé par ${usages} façade(s) du Module 2 : il faudra en choisir un autre.` : ""}`, ok: "Supprimer", danger: true })) return;
+    p.parois = p.parois.filter(x => x !== a); valider();
+  },
+  "couche-ajouter"(id) { const c = creerCouche(); trouver("paroi", id).couches.push(c); valider(); document.getElementById(c.id + "-mode").focus(); },
+  "couche-monter"(id) { deplacer(id, -1); },
+  "couche-descendre"(id) { deplacer(id, 1); },
+  "couche-supprimer"(id) { retirer("couches", id, "Couche supprimée"); },
+
+  "facade-ajouter"() { const p = projet(), f = creerFacade(`Façade ${p.facades.length + 1}`); p.facades.push(f); valider(); document.getElementById(f.id + "-nom").focus(); },
+  async "facade-supprimer"(id) {
+    const p = projet(), f = trouver("facade", id);
+    if (await demander({ titre: "Supprimer cette façade ?", texte: `« ${f.nom} » et ses ouvertures seront effacées.`, ok: "Supprimer", danger: true })) { p.facades = p.facades.filter(x => x !== f); valider(); }
+  },
+  "ouverture-fenetre"(id) { ajouterOuverture(id, "fenetre"); },
+  "ouverture-porte"(id) { ajouterOuverture(id, "porte"); },
+  "ouverture-supprimer"(id) { retirer("ouvertures", id, "Ouverture supprimée"); },
+
+  "mat-ajouter"() { const m = { id: nouvelId(), nom: "", lambda: "", isolant: false }; etat.biblio.unshift(m); valider(); document.getElementById(m.id + "-nom").focus(); },
+  "mat-supprimer"(id) { const avant = etat.biblio; etat.biblio = avant.filter(m => m.id !== id); valider(); toast("Matériau supprimé", () => { etat.biblio = avant; valider(); }); },
+  async "mat-retablir"() { if (await demander({ titre: "Rétablir la liste de départ ?", texte: "Vos matériaux ajoutés ou modifiés seront effacés de la bibliothèque. Les parois ne changent pas.", ok: "Rétablir", danger: true })) { etat.biblio = biblioDepart(); valider(); } }
+};
+function ouvrirProjet(p) { etat.projets.push(p); etat.actif = p.id; paroiOuverte = null; valider(); }
+function ajouterOuverture(id, type) { const o = creerOuverture(type); trouver("facade", id).ouvertures.push(o); valider(); document.getElementById(o.id + "-type").focus(); }
+function deplacer(id, sens) { const l = listeDe("couches", id), i = l.findIndex(x => x.id === id); l.splice(i + sens, 0, l.splice(i, 1)[0]); valider(); }
+function retirer(cle, id, texte) {
+  const l = listeDe(cle, id), i = l.findIndex(x => x.id === id), [x] = l.splice(i, 1);
+  valider(); toast(texte, () => { l.splice(i, 0, x); valider(); });
+}
+document.addEventListener("click", ev => {
+  const b = ev.target.closest("button");
+  if (!b) return;
+  if (b.dataset.onglet) { $("#toast").hidden = true; onglet = b.dataset.onglet; afficher(); scrollTo(0, 0); }
+  else if (b.dataset.action) ACTIONS[b.dataset.action](b.dataset.id);
+});
+
+/* ------------------------ Export et import ------------------------ */
+function telecharger(nom, contenu) {
+  const propre = nom.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").toLowerCase() || "projet";
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(contenu, null, 2)], { type: "application/json" }));
+  a.download = `${propre}.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  toast(`Fichier « ${a.download} » exporté`);
+}
+/** L'import ajoute toujours : il ne remplace aucun projet existant. */
+async function importer(entree) {
+  const f = entree.files[0];
+  entree.value = "";
+  if (!f) return;
+  try {
+    let d;
+    try { d = JSON.parse(await f.text()); } catch (_) { throw new Error("ce n'est pas un fichier JSON lisible"); }
+    if (!d || d.format !== CLE || !Array.isArray(d.projets) || !d.projets.length) throw new Error("ce fichier ne vient pas de cette application");
+    const projets = d.projets.map(normaliserProjet);
+    for (const p of projets) if (etat.projets.some(x => x.nom === p.nom)) p.nom += " (importé)";
+    etat.projets.push(...projets);
+    const noms = new Set(etat.biblio.map(m => m.nom.trim().toLowerCase()));
+    etat.biblio.push(...normaliserBiblio(d.biblio).filter(m => !noms.has(m.nom.trim().toLowerCase())));
+    etat.actif = projets[0].id; paroiOuverte = null; valider();
+    toast(projets.length > 1 ? `${projets.length} projets importés` : `Projet « ${projets[0].nom} » importé`);
+  } catch (err) { toast(`Import impossible : ${err.message}.`); }
+}
+
+/* ---------------------------- Démarrage ---------------------------- */
+addEventListener("beforeprint", construireRapport);
+// Si l'application est ouverte dans deux onglets, on reprend la dernière version enregistrée
+addEventListener("storage", ev => { if (ev.key === CLE && ev.newValue) { etat = charger(); afficher(); toast("Projet mis à jour depuis un autre onglet"); } });
+etat = charger();
+afficher();
+// Version en ligne seulement : garde une copie pour fonctionner sans internet
+if (location.protocol.startsWith("http") && "serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+</script>
+</body>
+</html>

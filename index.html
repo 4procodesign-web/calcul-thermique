@@ -221,6 +221,9 @@ const CONFIG = {
     vitrage: 1.1,    // vitrage seul (Ug), affiché dans l'aide
     porte: 2.0       // portes (Ud)
   },
+  // Murs contre terre : résistance MINIMALE en m²·K/W, de la face intérieure
+  // jusqu'à la surface de contact avec le sol (annexe C1, point 1.2.3). À VÉRIFIER aussi.
+  rMinPEB: { murTerre: 1.5 },
   // Lame d'air faiblement ventilée : R saisi divisé par ce nombre
   diviseurLameFaible: 2,
   // Alerte « Vérifiez une virgule ou une unité » : U maximal plausible d'une paroi isolée
@@ -244,10 +247,10 @@ const CONFIG = {
   ]
 };
 
-const TYPES_PAROI = { mur: "Mur", toiture: "Toiture", plancher: "Plancher", porte: "Porte", fenetre: "Fenêtre" };
-const TYPES_FACADE = { mur: "Mur / façade", toiture: "Toiture", plancher: "Plancher" };
+const TYPES_PAROI = { mur: "Mur", murTerre: "Mur contre terre", toiture: "Toiture", plancher: "Plancher", porte: "Porte", fenetre: "Fenêtre" };
+const TYPES_FACADE = { mur: "Mur / façade", murTerre: "Mur contre terre", toiture: "Toiture", plancher: "Plancher" };
 const FLUX = { horizontal: "Horizontal", ascendant: "Ascendant (vers le haut)", descendant: "Descendant (vers le bas)" };
-const FLUX_PAR_TYPE = { mur: "horizontal", toiture: "ascendant", plancher: "descendant", porte: "horizontal", fenetre: "horizontal" };
+const FLUX_PAR_TYPE = { mur: "horizontal", murTerre: "horizontal", toiture: "ascendant", plancher: "descendant", porte: "horizontal", fenetre: "horizontal" };
 const MODES_COUCHE = { lambda: "Épaisseur + λ", r: "R connue", air: "Lame d'air" };
 const VENTILATION = { non: "Non ventilée", faible: "Faiblement ventilée", forte: "Fortement ventilée" };
 
@@ -315,7 +318,7 @@ function calculerParoi(paroi, config = CONFIG) {
   });
 
   const rs = config.resistancesSuperficielles[paroi.flux];
-  const res = { erreurs, lignes, forte: iForte >= 0, rsi: rs.rsi, rse: iForte >= 0 ? rs.rsi : rs.rse, valide: false };
+  const res = { erreurs, lignes, forte: iForte >= 0, rsi: rs.rsi, rse: paroi.type === "murTerre" ? 0 : iForte >= 0 ? rs.rsi : rs.rse, valide: false };
   if (!paroi.couches.length) erreurs.push({ message: "Ajoutez au moins une couche" });
   else if (lignes.every(l => l.exclue)) erreurs.push({ message: "Ajoutez une couche du côté intérieur de la lame fortement ventilée" });
   if (erreurs.length) return res;
@@ -360,6 +363,12 @@ function alertesParoi(paroi, res, modeExercice, fenetres, biblio, config = CONFI
 function comparerPEB(type, u, config = CONFIG) {
   const max = config.exigencesPEB[type];
   return { max, conforme: u <= max + 1e-9 };
+}
+
+/** Exigence en R minimal (mur contre terre). Renvoie null si le type est jugé sur son U. */
+function comparerRMin(type, rT, config = CONFIG) {
+  const min = config.rMinPEB[type];
+  return min === undefined ? null : { min, conforme: rT >= min - 1e-9 };
 }
 
 /* ---------------------------- MODULE 2 ---------------------------- */
@@ -509,6 +518,12 @@ function lancerTests() {
   egal("Alerte : U du mur > U d'une fenêtre", alertesParoi(faux, calculerParoi(faux), false, [{ nom: "F", u: 1.1 }], []).length, 2);
   egal("PEB : mur à 0,16 conforme", comparerPEB("mur", m.uNorme).conforme, true);
   egal("PEB : mur à 0,30 non conforme", comparerPEB("mur", 0.3).conforme, false);
+  // Mur contre terre : exigence en R minimal, sans Rse
+  const terre = ep => calculerParoi({ ...murBardage(), type: "murTerre", couches: [coucheTest("a", "XPS", "lambda", { ep, lambda: "0,034" })] });
+  egal("Mur contre terre : pas de Rse", terre("5").rse, 0);
+  egal("Mur contre terre : R avec 5 cm de XPS", arrondir(terre("5").rT, 2), 1.6);
+  egal("PEB : mur contre terre, R 1,60 conforme", comparerRMin("murTerre", terre("5").rT).conforme, true);
+  egal("PEB : mur contre terre, R 1,31 non conforme", comparerRMin("murTerre", terre("4").rT).conforme, false);
   // Cas obligatoire 2 : façade de 60 m²
   const projetTest = f => ({ modeExercice: false, parois: [], facades: [f], deltaT: { mode: "temp", dt: "", ti: "20", te: "-8" } });
   const b = calculerBatiment(projetTest(facadeTest("manuel", "0,17")));
@@ -752,20 +767,24 @@ function listeErreurs(erreurs, nomDe) {
 /** Bloc de résultats, utilisé à l'écran et dans le rapport imprimé. */
 function resultatsParoi(p, a, r) {
   if (!r.valide) return listeErreurs(r.erreurs, e => { const i = a.couches.findIndex(c => c.id === e.id); return `Couche ${i + 1}${a.couches[i].nom.trim() ? ` « ${a.couches[i].nom.trim()} »` : ""}`; });
-  const ex = p.modeExercice, total = ex ? r.sommeR : r.rT, peb = comparerPEB(a.type, r.uNorme);
+  const ex = p.modeExercice, total = ex ? r.sommeR : r.rT, rMin = comparerRMin(a.type, r.rT), peb = comparerPEB(a.type, r.uNorme);
   const bloc = (actif, titre, symbole, rv, u) => `<div class="resultat${actif ? " actif" : ""}"><div class="titre">${titre}</div>
     <div class="grand">U = ${exact(u)}</div><div class="unite">${U_}</div><div>${symbole} = ${exact(rv)} <span class="unite">${R_}</span></div></div>`;
   const pct = x => fmt(100 * x / total, 1);
   const rs = (nom, v) => ex ? "" : `<tr><td>${nom}</td><td></td><td></td><td>${exact(v, 3)}</td><td>${pct(v)}</td></tr>`;
   const alertes = alertesParoi(a, r, ex, fenetresDuProjet(p), etat.biblio);
   // Cas où l'arrondi affiché semble conforme alors que la valeur exacte ne l'est pas
-  const limite = !peb.conforme && arrondir(r.uNorme, 2) <= peb.max ? ` La valeur exacte (${libre(r.uNorme)}) dépasse la limite, même si l'arrondi l'atteint juste.` : "";
-  return `<div class="duo">${bloc(!ex, "Avec Rsi et Rse (norme)", "R<sub>T</sub>", r.rT, r.uNorme)}${bloc(ex, "Sans Rsi ni Rse (exercice)", "ΣR", r.sommeR, r.uExercice)}</div>
+  const limite = !rMin && !peb.conforme && arrondir(r.uNorme, 2) <= peb.max ? ` La valeur exacte (${libre(r.uNorme)}) dépasse la limite, même si l'arrondi l'atteint juste.` : "";
+  const verdict = rMin
+    ? `<div class="etat ${rMin.conforme ? "ok" : "non"}"><strong>${rMin.conforme ? "✔ Conforme" : "✘ Non conforme"}</strong> à l'exigence PEB : R ${rMin.conforme ? "≥" : "<"} ${fmt(rMin.min)} ${R_}.${!rMin.conforme && arrondir(r.rT, 2) >= rMin.min ? ` La valeur exacte (${libre(r.rT)}) reste sous le minimum, même si l'arrondi l'atteint juste.` : ""}
+      <br><small>Mur contre terre : l'exigence porte sur R, de la face intérieure jusqu'au sol. Le U affiché ne compte pas la résistance du terrain. Exigence à vérifier dans l'annexe PEB en vigueur.</small></div>`
+    : `<div class="etat ${peb.conforme ? "ok" : "non"}"><strong>${peb.conforme ? "✔ Conforme" : "✘ Non conforme"}</strong> à l'exigence PEB : U ${peb.conforme ? "≤" : ">"} ${fmt(peb.max)} ${U_}.${limite}
+      <br><small>Comparaison faite avec Rsi et Rse. Exigence à vérifier dans l'annexe PEB en vigueur.</small></div>`;
+  return `<div class="duo">${bloc(!ex, rMin ? "Avec Rsi, sans Rse (contre terre)" : "Avec Rsi et Rse (norme)", "R<sub>T</sub>", r.rT, r.uNorme)}${bloc(ex, "Sans Rsi ni Rse (exercice)", "ΣR", r.sommeR, r.uExercice)}</div>
     ${alertes.length ? `<div class="etat alerte"><strong>⚠ Vérifiez une virgule ou une unité</strong><ul>${alertes.map(t => `<li>${esc(t)}</li>`).join("")}</ul></div>` : ""}
-    <div class="etat ${peb.conforme ? "ok" : "non"}"><strong>${peb.conforme ? "✔ Conforme" : "✘ Non conforme"}</strong> à l'exigence PEB : U ${peb.conforme ? "≤" : ">"} ${fmt(peb.max)} ${U_}.${limite}
-      <br><small>Comparaison faite avec Rsi et Rse. Exigence à vérifier dans l'annexe PEB en vigueur.</small></div>
+    ${verdict}
     <div class="defile"><table><thead><tr><th>Couche</th><th>d (m)</th><th>λ</th><th>R</th><th>% de ${ex ? "ΣR" : "R<sub>T</sub>"}</th></tr></thead><tbody>
-      ${rs(r.forte ? "Rse (= Rsi, lame ventilée)" : "Rse (extérieur)", r.rse)}
+      ${rMin ? "" : rs(r.forte ? "Rse (= Rsi, lame ventilée)" : "Rse (extérieur)", r.rse)}
       ${r.lignes.map(l => `<tr${l.exclue ? ' class="exclue"' : ""}><td>${esc(l.nom)}${l.note ? `<br><small>${esc(l.note)}</small>` : ""}</td><td>${l.d === null ? "–" : libre(l.d)}</td><td>${l.lambda === null ? "–" : libre(l.lambda)}</td>
         ${l.exclue ? '<td colspan="2">exclue</td>' : `<td>${exact(l.r, 3)}</td><td>${pct(l.r)}</td>`}</tr>`).join("")}
       ${rs("Rsi (intérieur)", r.rsi)}
@@ -903,7 +922,8 @@ function vueAide() {
       <p class="aide">La division par 2 est une règle simplifiée. L'édition 2017 de la norme NBN EN ISO 6946 utilise une interpolation selon la surface des ouvertures. Pour un dossier officiel, vérifiez la règle demandée.</p></div>
     <div class="carte"><h2>Exigences PEB Wallonie</h2><p class="etat alerte"><strong>À vérifier</strong> dans l'annexe en vigueur de la réglementation PEB wallonne.</p>
       <table><thead><tr><th>Élément</th><th>U max en ${U_}</th></tr></thead><tbody>
-      ${[["Murs", E.mur], ["Toitures et plafonds", E.toiture], ["Planchers", E.plancher], ["Fenêtres (Uw)", E.fenetre], ["Vitrage seul (Ug)", E.vitrage], ["Portes (Ud)", E.porte]].map(([n, v]) => `<tr><td>${n}</td><td>${fmt(v)}</td></tr>`).join("")}</tbody></table></div>
+      ${[["Murs", E.mur], ["Toitures et plafonds", E.toiture], ["Planchers", E.plancher], ["Fenêtres (Uw)", E.fenetre], ["Vitrage seul (Ug)", E.vitrage], ["Portes (Ud)", E.porte]].map(([n, v]) => `<tr><td>${n}</td><td>${fmt(v)}</td></tr>`).join("")}</tbody></table>
+      <p><strong>Murs contre terre</strong> : R min. ${fmt(CONFIG.rMinPEB.murTerre)} ${R_}, de la face intérieure jusqu'au sol.</p></div>
     </div><div>
     <div class="carte"><h2>Exemple du cours</h2><p>Ouvre un nouveau projet avec le mur à bardage et la façade de 60 m². Vos projets ne changent pas.</p><button data-action="exemple">Ouvrir l'exemple</button></div>
     <div class="carte"><h2>Sauvegarde complète</h2><p>Un seul fichier avec tous vos projets et votre bibliothèque. Utile pour changer d'appareil.</p><button data-action="exporter-tout">Exporter tous les projets</button></div>
@@ -1074,7 +1094,22 @@ addEventListener("beforeprint", construireRapport);
 // Si l'application est ouverte dans deux onglets, on reprend la dernière version enregistrée
 addEventListener("storage", ev => { if (ev.key === CLE && ev.newValue) { etat = charger(); afficher(); toast("Projet mis à jour depuis un autre onglet"); } });
 etat = charger();
+/** Isolant envoyé par le Calculateur de chantier : #isolant=nom&ep=10&lambda=0,022 (épaisseur en cm).
+    Ajoute une paroi au projet ouvert, sans modifier les autres. */
+function recevoirIsolant() {
+  const q = new URLSearchParams(location.hash.slice(1));
+  if (!q.has("isolant")) return;
+  history.replaceState(null, "", location.pathname + location.search); // recharger la page n'ajoute rien de plus
+  const nom = q.get("isolant").trim().slice(0, 200), ep = q.get("ep") || "", lambda = q.get("lambda") || "";
+  if (!nom || !(lireNombre(ep) > 0) || !(lireNombre(lambda) > 0)) { toast("L'isolant reçu est incomplet : aucune paroi ajoutée"); return; }
+  const p = projet(), a = creerParoi(`Paroi avec ${nom}`);
+  Object.assign(a.couches[0], { nom, ep, lambda });
+  p.parois.push(a); paroiOuverte = a.id; onglet = "parois"; valider();
+  toast("Isolant repris. Ajoutez les autres couches de la paroi.", () => { p.parois = p.parois.filter(x => x !== a); valider(); });
+}
 afficher();
+recevoirIsolant();
+addEventListener("hashchange", recevoirIsolant);
 // Version en ligne seulement : garde une copie pour fonctionner sans internet
 if (location.protocol.startsWith("http")) {
   document.head.insertAdjacentHTML("beforeend", '<link rel="manifest" href="manifest.webmanifest">');

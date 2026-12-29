@@ -8,6 +8,21 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>Calcul thermique des parois</title>
 <style>
+/*DOSSIER-CSS*/
+.mld{position:sticky;top:0;z-index:20;background:#1d2a3d;color:#f7f2ea;font:15px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;padding:env(safe-area-inset-top,0px) 0 0}
+.mld-l{display:flex;align-items:center;gap:10px;max-width:1280px;margin:0 auto;padding:6px 16px;min-height:52px}
+.mld a{color:#e6cd9c;text-decoration:none;font-weight:600;white-space:nowrap;padding:10px 0}
+.mld select{-webkit-appearance:auto;appearance:auto;flex:1 1 auto;min-width:0;max-width:420px;height:40px;border:1px solid #4a5b75;border-radius:8px;background:#283a52;color:#fff;font:600 16px/1.2 inherit;font-family:inherit;padding:0 10px}
+.mld select option{background:#fff;color:#1f2836}
+.mld-e{display:flex;align-items:center;gap:7px;white-space:nowrap;font-size:13px;margin-left:auto}
+.mld-e i{width:10px;height:10px;border-radius:50%;background:#e0a92e;flex:none}
+.mld-e[data-e=ok] i{background:#58b981}.mld-e[data-e=non] i,.mld-e[data-e=auth] i{background:none;border:2px solid #c9d0db}
+.mld-p{background:#e6cd9c;color:#1d2a3d;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;padding:8px max(16px,calc((100% - 1248px)/2))}
+.mld-p button{border:0;border-radius:8px;background:#1d2a3d;color:#fff;font:600 15px/1.2 inherit;font-family:inherit;min-height:40px;padding:0 14px;cursor:pointer}
+.mld :focus-visible{outline:2px solid #e6cd9c;outline-offset:2px}
+@media (max-width:600px){.mld-e span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+@media print{.mld{display:none!important}}
+/*FIN-DOSSIER-CSS*/
 /* ===== Couleurs et bases ===== */
 :root{
   color-scheme:light;
@@ -164,6 +179,7 @@ dialog .ligne{justify-content:flex-end;margin-top:1rem}
 </style>
 </head>
 <body>
+<div id="mld" role="navigation" aria-label="Dossier"></div>
 <header>
   <div class="haut">
     <img class="logo" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAfQAAACcCAMAAAC+2Kk7AAAA/1BMVEUAAAD///////////////////////////////8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA3tFlQAAAAQHRSTlMA/AQvzrBvj08AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAfALGMAAAEyhJREFUeNrtXYmWo7gOBXn9/y8eS94kY0MqS4Xqkd47PalAwPhau7C27X9NkCh/MCYGZ63dK1nrgo+mHm9nKv0LgIPxgYE9EmJvGvI6bX8bcfpPDGu4BfQhGsX97yP+MOAMeFDc/zDixrv9GXLeKO5/FHG7P0/WZ37X2fwjkOM/LyFe+B3lvLL7X0E8uv09FIyy+5+APIb9jVTYXef2xpr8HWJ9pt0V9tsyuQn7RwilvMJ+R8ghPsrkFHqNKSRL5DEweynlFfY7Qv6QXLcUaJ9dwVwFcRT2u0FuHgi7lVBbS6xwKl+fB3MU9ntB/jDgizxah/40bBtQpOic/wXIbTAiwXqdkVv7+cmSV2b/PuTukXDq44G1AjysBL2NKuPvzeWJx5+JpJ7H7i9Vu66JL0LuSo70hZzNXL+fq3bV+1+D3IZXs6M5wjdX7yeqHTYfFfVPYJ7+H34hQbZm96VqTx7/vmtq7hNsDv40avq8WH+c3Um1z9ZjOjcoq78f8rOAa8mPwOej+jMZn77CQ6Cov1mZn0H+kUxoZvcwl/EHjY5HVKv/nmP+uZqHRXjfjcwOQOc4Bf2N9tuZyZ4ToPC7WR0vVhlsJn9tFPW3KfPwzZx3rsuxZwYdbKGuBQX948r8d8ocYGpFhi7jYSsHrYL+HsnuzrNf8GshAr9y2ovtrvL985L9d4uZppZ8kfEAsQ1KQf+gZP9CacOM28lpp8hM4X4Nyn1Msn+nZHHG7Sjju3RX+f6xmOv3CphmEYOUx2ULQeX7K2y+lOzfrWcg2M/CwSrfn55Yc9/KpYvEj8r3t0/qLWoUT1O8Gp950oCzN69GPksGqHx/q2t+p+JE8ifnsGuq7eds7tdy81a1h8swgtrvP2Zzt1bmd5ObC6lktZTiPQbcokjpngEko1r9HQacv2tV+dSiU/n+DgPO3PhFgplq16rYlyNw/uY6kpLtUhnp2y4vplDN/WfwEKxRAf+SNv8jtYZjGZ+G5V6qgXN/Q1KOFp1XCf+kNn+F0+HLMTpF/Qyb87fTBvX48ETC1w35oDGadQ71YteY52yiL024gN0p6j+NtM9Af/h1YHzLCL7F7S2sqPHYOTteb+bq+SsF8JiKT8GR71WgM//NakHFcXZmFty4oZ8APfa85VnUCxn9ewlOYFWzas5NX/Q8MHY4Ad01oQ1XjP7NUCirmg26KYnAPMyTaW4FOkr3ouEp8hlhOefx25UMfZ8UNefO+TwXQ52AHkvWEvKvV2EvfLPs6zmPFq2xfyCO/Gv6fPX+gl2D7jKW6Z+wh7jy5nD7lzuEQRvsqtjnwt2VzdXT/+yi4qxJd3qLyKc3whcivC2O26RdVbFXW6tt3tSaY8n3Pw+gJ01t8m5tAZln5Ykz1X+TaiCrip3NiMHd18V2nmegF9sd9bmnv9ZC5Eb+cfHf1GOXUXS+Y+8a9BqZwZ0+Anllbsnot9oaoPhvXvU6331dQmaWoFPApQTboKl0gKOJeLPKc7LovGK+FoZr0Mk8w/8YgBZcP7zlxCM4NxRrSo+4ckUZFvMMj6NCL8F15HhzkO53LLZR2J8C3WTp3hQ7YY+eX+ATik66vlf0z4AeyPkOFJQrFjoKeee6ZUxHnG7W+e+Azm32Cq1PXxqm9m8r3ZWeAL1a664weobWUIV5jbnSlj/gVbr/M6AnMNMnUwKxCfS41QSqdeUUsBZD9yrd/xlOdxZ6xiXxuME9eE0OxJdTAi4Jle7/CujI2r4xeimBy4K8euz4S4d/aMDz74NeQjCYbGnZM+T7rNCZL0fCnqS70j8CenLYNtNNtuScl4ooEgIlUodqXl8j+0dAL64aq4ex1nZnLrE9SoFYBIKC/m+AjkwOvVSG9mI17Y90ML0ygTJebfd/CXTk4M7oCedgWBmVp52nYCyf0L0B/jboSaWb8bU29glLMWDjkRlQxP9Qjt1PQU9hF8c38JGQZou+Bmd7e2wF/m/UVBwqo+lLQGv9JOrS7HjXNICh/shq1t22doYX0IQjp1O69DrqkisnE5mYG2Lb1K1NMb8nzKxO0js7ewMCK6DILT+V12i7d7y9UbzvgfPxkEkVsdH7ENx61xkfA0nq8XrTzpd4vgEtV/kiMx+QQZg9gpxQtnb/AQXvoxn7Hoo7Gey4avoRxeLXYJ68ZVR42f0M5flGgta5EHwrmBej8FHx/iWkJwcazD9l558tAEcLgATARAIoRp/GP+nmBLN7Czc/LwKO+Cu9FWg0wfzPVfNvwE8iQF3097+TcDOktZfKr4l0pBjJ6SqW2jfXAgl4j8MxRr30L9h3eTn44p3hanj7erDMkjeqy7/gjsO1xcyWQ10RgVaEc2VVrMgVIlM9ZoRnN3t4KEq/sBY+BMLn76D0sfUwAe4n5yopKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKW3P7QSw+HrYAODxLQW2RzYcuOiUvtpdcvL9dLPR6Vfw84btF4fmeyNOfnm+98LFFD700JNBnm3VMNmc5SMr6bKLNMDDJ8LPBny9AzCctPk4ufHFrfscN2RPhvdKa+3J+OFscW9wyukP7eYBpmwS1O4IM0avewDxIeZNvdNmjmycU96nE3FDMOBPdHyEyW/pFvEC8n7x7XBj2ghL3ngtZGB4NjFiznV1T6TZdtjHrVbOeH86/jmnA+3xN26jh11J29eQz9mtOWUT+kXqW007gabtGEHC4vLRvFEUfe7LEUL6AW7tbesujmk7ftpizMn5i8HlE9tmznV4Viij9I34LfaDwFukr/1CeqcZ8472ssL9pOMwnenGad+q9Ps9tQVg3LtFu8tBpoGne/euUSa4kJ/Nm9pArkxE3tgub6SWuwW6Hecgn+8iQ84NAOAjWss6BSOU3tXZwfFD2cAxb72V98mlm1lqX5VbYsgpCGwpwEaAnre2yieF2ikjffYgUCdk2mb9tl0PO/H4fMC41uA+j0tibpwrYAAOL/TOTHiq6NOT7mYF5iHvBu8X+0TiwnNlFAhb6u3EkDV5DZcbW8/kEbUR8rJHUB839h7JV6WLelouCc98NUtb1OPmyPkSeT96n2fI4VU6APvQeYRu7Ll+9sgx7bf5XumcQCsFx5TXSjpW2lcNM4Gt7fKKYC2urhoX0km+yRx8SNaymgbgutKA2rmeMG9iMrC14Ha5kj3NR7mCYZfPjxAl6vLmgZov0jSEqQWTOj1B12mePT0KCbZhuECjsscIR3sGbA5Vng3ZODcJc0XrIuhlNjIAdLE6hZGJLzowtqIKe1cYaZU76NomFh4t3Uuw20njCrfnviZ0+RE/9h11SApw3SClKQR8OEfjBHbUdXmVnjO3y8QOqFu3AlybMPw9Z7eQRWATZrZLIjADI+BVDWfVgiHeYNLdp6yFrlnT35bNhWGPQc9lQTzXQbn0+7qtKzHs440Pbko7WJvHjL8NuSss+D6FtPLakDzn66pHummIN9rE+GkevctzvVXQqeMsPZSzA58kWeyf4PTIJUZDXXI6W1dFxXkupRJ8nNNN/3mQ0ggqd5TNh6Vaxxk2ghtd7clljqALcBgbMcxH44UZJCjS+OTgaNiguf7P3cRifUDbe7+bWCejdYslaWu6yBil8daeBOfCHsYPuRsdNJVTL2XouA8c4bwOYG9r/TnQy+x0ERxHvbtVbCNX3MFMQM+sN5odzFpyRsz8CLpr5kTSeBMbdDRq0HRqpkUYbwzsXmlkIQrlQqAX3KycEFc12gC61JC8c6h/AHQofeIHsxrEOmRiNk+epzXFZz6ZMS+DXoycZtIMoLeVaeeNMDnoBEs8hDxYL1Un1foR9H3tceLh48NBw210WvJztbUZwyb6uzU0aHV4ODwybEfQ4YgtMEl5DjoKsvn4uanr+o0JdBy127g7gOPta+U50PNkh20BeiU7B0SAnh7Lrp0HfH46nbVaHcV7HxnMxm3msZ6JhKlDcx304pkATEC3yyDL65xe7BRENJ7GqiTo+dqRDCHDeMyTCHsZdIjtKgPoAHICuSg6gE6zt1jLfZpB+G0S9ChtrQOEdhFmIyEwibOavY8tcfpmhMDvLNjctCkSF6CDvdDpFXQ3c6fhCvSNsWTVB+8Ana4SJ6DDJgw8dJcOoWUOejxtw1Cm2XDXU4AOsO7jQIMMq2NGmrjtgrb+hkAXPiPT6cUb3hbhoFPQs5sFsF2AXuXJRZuNA+hmk9oXLSSwr4PO5XsGvQcCHXAjdS+e8Ar0MJ17CXqe4jaLVnhw7NCQe4BlwKYcMzMXr7lTGXSuXLghR0EtZxYR+wXodWSOq4wT0OMlNgfQ8/SwpYuMDly2vAK6rzcrnF4PhB24Wb/n8KbIGXDQ7Wkj3AJ6nuI6T4LTSeTMBfzZiqJjU9BNFYQF9KpcgINew507hcqOWncOeiyfHYsBnYIeLrvRjKBXk8fX+coe/ba9B/RY7cH80WdyUnfE3MbDehGub6BnyC5B30CodctGv/ngq9ZNLjF1lcndI8rcL0F3C9DbiNLUhA14OJaB3tsX5SX9EOghDTBirN9sMlCyAt09BTpwrZf4xdQY4eugc47Aacd2GzlxwSOZ4Ev3Fg8TQ24OOssyVdNJBMJtd+jAhXyIQnqYUQmUe0n/5tDeGvSliLESdBaO5aBTLKYv6YcMOesp6RNElu0zoBcthRE8SyN3wu19D+jd8w+7iB2kqXEZ9rjBHPRLnT4Ewm0zfMEGeSjHXXIK5vTiQ/x/JgIa6M1vE6DTh/JsdkR4ZcjhJz9kLuagby9yenl2DMy8F3Qu3rv95EBEZDDFFkSztBH0g+LADKSvnqpr9kjV3da0r2wWCxUU73NygMIumdP9CegeHgG95/ok6CXPHeSKPhXveYKGmPY56OGnoBvbmMTSiAG2d4LuTl02jnuemngIw9L0DDkmXgfAPePmMdtu+ZtiXxVQXDGyPY1ncnFpyLkVp4MAnSkXM0aM27PJbNwC9Cw4jvp1BXr4scvWfksBh5gDM6PQeMmQC9PgzLx0Je7M85Eum4VJBBwG0JnHbLuUYOGhNBrfSkP2nD5bTxpscV5HgJDU0IjvUZnSxN3Y2ZKOh6T/CejZy7QPWe/xgVqHA+iuB3YcMTocI5fPgh7mwZl56Ah4VHsMzoyRUhaIkvZy8ZhtS+JZ6MFcrFmp4QjolQYLa60o/GNIrvx2AL1qkO6yHZ5NWDKnoAtb4yT2niVYhJ+BHl1f+TuE0JnrddB7Acsa9IM89QfQAfbD/SkfMQEdiktuW3GSBcGKfYg2gz4P13UdMwm+FykhQW/Kxdj54pb+3znoUrVMIjAdOLzOSZD6DPTygA2jIJLh/qhUH4m9G5YyOICeJUqMgh/MBHQeRrji9CbFK+gsMF1qzUyPjDeb1R6jwB3Gg/2Os9PzX0HaW3tsQXFvxLONFvkF6GZnZURmXHzpcmEtBx/k9DZbcIT5CDo8mmWzy9Rqq0UaC8ziEfQhm3IGelWtrpchxl7mwkpsyHynmI45snqv8ZisCJ6AF6CX0xsLujBmmh/n9BwlbSwD46qnnElL/45Tm3JdfpFP33oArqV14BHQ01XguPzjpETQrIsojMmazohSo47kUEQxejywAr3U5RoWHuj1N25vMZSt2WJjmVsut8pWdHEHRmyYtg2yTGvvDkvYZZ2sLKu6Al3US43eeI6WL8VRung4AT0VzvbKn11YwQEWoDc7aVuNuJaxmWW5VA4IlHuCLFZroEqfhdWqZZ+m2wsWhsVWQa+hxhweSAu8HsMjsRXO7SJfX6pngTti8vrc3HEwFo5U0L18tjDAdgU6syKFsC8j9MvJoWHEM04PzAhysRXXCbcaatCgBlf80UmoxXs9f8WLePIF5SUKp9di2Fwu2eWm20Vxo6eYVq/7jzSieu3tMPPN0NpbEsNTIGIvXzARl33CnoBjkrhqvVLtSRE3sbaDrAfq9le1SvuzWfmKhx1VsSxArZfqotdBf43D2yFKu/PJkSlhkaYtNuzUySM3sR0ItaQ9k5l6huKkNH4HQyDRspNj4TeT0+k1C97nepvUUNcCeRqf58Mzq+xY9uGw+jvSk5asnqdiUhD+VBQPzyP7OT9aH8wKA0DOHykX7g/5Pmei+AfVy9FGDDwVWaKkfAm0NzzCcDFj+eQMRSPj5EfHC/t7Ea0n3ZRjWeUvHzMNWbJN/KSclCpsndnGjHZ686IcxpRLTU/gZwQF0qeeZqeKfVkzmV9xSK/tpJcpnDOtjI2+9/J9S8uMwBwDreXqGcQhFA4U7ba+DEOkRyDPEkpBunPgUhYjbTYOwr8VUWAmKV80Bhvk4jg+YJ0kVmmLD9bMLHqbBtOD48Va0ipPI32C4+Q3sUId6cNBPZvcrD6UAKbjRD3qw8HFMa1vPZLMjiNg+YqOtbcvChlfiMGLWtuziagqiWZ5GWt53hH9j+FMeoDuqOG6sn0R5reU/DhrGwKTKchEaA6jWnozKAz530jPK+8dPSs8NeWiPFPakgdi2G0KeY1lekuJXY1Gse/jxYZbDePHNCNRFVD/ATLUd+9ILOmIAAAAAElFTkSuQmCC" alt="ML Design &amp; Construct">
@@ -547,6 +563,204 @@ function lancerTests() {
      ===================================================================== -->
 <script id="interface">
 "use strict";
+/*DOSSIER-JS*/
+/* ERP ML — lien commun à tous les outils : chantier choisi, connexion, dossier partagé.
+   Source unique : ce fichier. « python3 maj-dossier.py » le recopie dans chaque outil,
+   pour que chacun fonctionne aussi hors ligne.
+   Les outils sont à la même adresse : ils partagent la mémoire du navigateur et la connexion du suivi (clé sb_sess). */
+const MLD = (() => {
+  "use strict";
+  const SB = "https://qvsvowfuuqmocuefoxim.supabase.co", CLE_PUBLIQUE = "sb_publishable_J0Tg4uCWohRJfMPwqHCwVA_7g-g9DYM";
+  const URL_SUIVI = "https://4procodesign-web.github.io/suivi-chantier-mldesignconstruct/Suivi-de-chantier-appli/";
+  const DOCS = ["metres", "thermique"];            // un document par chantier et par outil
+  const FICHES = ["chantiers", "taches", "devis"]; // fiches du suivi : lues, jamais modifiées ici
+  const LS = {
+    get(k, d) { try { const v = JSON.parse(localStorage.getItem(k) || "null"); return v == null ? d : v; } catch (_) { return d; } },
+    set(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); return true; } catch (_) { return false; } }
+  };
+  const esc = t => String(t ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  /** Texte identique pour deux contenus identiques, quel que soit l'ordre des clés. */
+  const stable = v => JSON.stringify(v, (_, x) => x && typeof x === "object" && !Array.isArray(x)
+    ? Object.fromEntries(Object.keys(x).sort().map(k => [k, x[k]])) : x);
+  const ecouteurs = [];
+  const annoncer = quoi => ecouteurs.forEach(f => f(quoi));
+
+  /* ---------- Connexion (la même que le suivi de chantier) ---------- */
+  const session = () => LS.get("sb_sess", null);
+  const erreur = c => Object.assign(new Error(c), { code: c });
+  const entetes = t => ({ apikey: CLE_PUBLIQUE, "Content-Type": "application/json", ...(t ? { Authorization: "Bearer " + t } : {}) });
+  function garderSession(j, avant) {
+    const u = j.user || {};
+    LS.set("sb_sess", { at: j.access_token, rt: j.refresh_token, exp: j.expires_at || Math.floor(Date.now() / 1e3) + (+j.expires_in || 3600),
+      uid: u.id || avant && avant.uid, email: u.email || avant && avant.email });
+  }
+  const verrou = f => navigator.locks ? navigator.locks.request("sb_sess", f) : f();
+  async function jeton() {
+    const bon = s => s && s.exp - 60 > Date.now() / 1e3;
+    if (!session()) throw erreur("auth");
+    if (!bon(session())) await verrou(async () => {
+      const s = session();                          // un autre onglet l'a peut-être déjà renouvelée
+      if (!s) throw erreur("auth");
+      if (bon(s)) return;
+      let r;
+      try { r = await fetch(SB + "/auth/v1/token?grant_type=refresh_token", { method: "POST", headers: entetes(), body: JSON.stringify({ refresh_token: s.rt }) }); }
+      catch (_) { throw erreur("net"); }
+      if (r.status >= 400 && r.status < 500 && r.status !== 429) {
+        const n = session();
+        if (n && n.rt !== s.rt) return;
+        LS.set("sb_sess", null); throw erreur("auth");
+      }
+      if (!r.ok) throw erreur("net");
+      garderSession(await r.json(), s);
+    });
+    return session().at;
+  }
+  async function api(chemin, o = {}) {
+    const t = await jeton();
+    let r;
+    try { r = await fetch(SB + chemin, { ...o, headers: entetes(t) }); } catch (_) { throw erreur("net"); }
+    if (!r.ok) throw erreur("net");
+    return r.json();
+  }
+  async function demanderLien(email) {
+    let r;
+    try { r = await fetch(SB + "/auth/v1/otp?redirect_to=" + encodeURIComponent(URL_SUIVI), { method: "POST", headers: entetes(), body: JSON.stringify({ email, create_user: false }) }); }
+    catch (_) { throw new Error("Pas de réseau."); }
+    if (r.ok) return;
+    throw new Error(r.status === 429 ? "Trop de demandes : attendez quelques minutes avant de redemander un lien." : r.status < 500 ? "Cette adresse n'est pas autorisée." : "Envoi impossible pour le moment. Réessayez dans quelques minutes.");
+  }
+  async function validerLien(email, saisie) {
+    let t = String(saisie || "").trim();
+    for (let i = 0; i < 3 && !/[?&]token=/.test(t); i++) try { t = decodeURIComponent(t); } catch (_) { break; }
+    const m = t.match(/[?&]token=([^&#\s"'<>]+)/);
+    const corps = m ? { token_hash: m[1], type: (t.match(/[?&]type=([a-z_]+)/) || [])[1] || "magiclink" } : { type: "email", email, token: t.replace(/\s/g, "") };
+    let r;
+    try { r = await fetch(SB + "/auth/v1/verify", { method: "POST", headers: entetes(), body: JSON.stringify(corps) }); } catch (_) { throw new Error("Pas de réseau."); }
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.access_token) throw new Error(m ? "Lien expiré ou déjà utilisé : demandez-en un nouveau." : "Code incorrect ou expiré.");
+    garderSession(j); await sync();
+  }
+
+  /* ---------- Fiches du suivi : copie en ligne + mémoire de cet appareil ---------- */
+  let locales = {};
+  function lireSuivi() {
+    return new Promise(fin => {
+      let q;
+      try { q = indexedDB.open("suivi-chantier"); } catch (_) { return fin(); }
+      q.onupgradeneeded = () => q.transaction.abort();  // base absente : ne pas la créer à la place du suivi
+      q.onerror = ev => { ev.preventDefault(); fin(); };
+      q.onsuccess = () => {
+        const b = q.result, noms = FICHES.filter(c => b.objectStoreNames.contains(c));
+        if (!noms.length) { b.close(); return fin(); }
+        const t = b.transaction(noms, "readonly"), lu = {};
+        noms.forEach(c => { const r = t.objectStore(c).getAll(); r.onsuccess = () => { lu[c] = r.result; }; });
+        t.oncomplete = () => { locales = lu; b.close(); fin(); };
+        t.onerror = t.onabort = () => { b.close(); fin(); };
+      };
+    });
+  }
+  function fiches(col) {
+    const m = new Map();
+    for (const x of LS.get("ml_f_" + col, [])) m.set(x.id, x);
+    for (const x of locales[col] || []) { const y = m.get(x.id); if (!y || (x.maj || 0) >= (y.maj || 0)) m.set(x.id, x); }
+    return [...m.values()].filter(x => !x.supprime);
+  }
+  const chantiers = () => fiches("chantiers").sort((a, b) => (a.statut === "Clôturé") - (b.statut === "Clôturé") || String(a.nom).localeCompare(b.nom, "fr"));
+  const chantier = () => { const id = LS.get("ml_chantier", ""); return id ? chantiers().find(c => c.id === id) || { id, nom: "Chantier", inconnu: true } : null; };
+  const choisi = () => LS.get("ml_chantier", "");
+  function choisir(id) { if (id === choisi()) return; LS.set("ml_chantier", id || null); annoncer("chantier"); dessiner(); }
+
+  /* ---------- Documents du dossier ---------- */
+  const cleDoc = (col, cid) => `ml_d_${col}_${cid}`;
+  const brut = (col, cid) => LS.get(cleDoc(col, cid), null);
+  const lire = (col, cid) => { const d = brut(col, cid); return d ? d.contenu : null; };
+  /** Enregistre sur l'appareil tout de suite, puis en ligne dès que possible. */
+  function ecrire(col, cid, contenu) {
+    const d = brut(col, cid);
+    if (d ? stable(d.contenu) === stable(contenu) : contenu === null) return true;
+    const ok = LS.set(cleDoc(col, cid), { contenu, maj: Math.max(Date.now(), (d ? d.maj : 0) + 1), base: d ? d.base : 0, sale: true });
+    planifier(); dessiner();
+    return ok;
+  }
+  const enAttente = () => { const l = []; try { for (let i = 0; i < localStorage.length; i++) { const m = /^ml_d_([a-z]+)_(.+)$/.exec(localStorage.key(i)); if (m && LS.get(m[0], {}).sale) l.push([m[1], m[2]]); } } catch (_) { /* mémoire bloquée */ } return l; };
+  const autre = (col, cid) => LS.get(`ml_a_${col}_${cid}`, null);
+  /** Échange la version affichée et celle mise de côté lors d'un conflit. */
+  function reprendreAutre(col, cid) { const a = autre(col, cid); if (!a) return; const moi = lire(col, cid); LS.set(`ml_a_${col}_${cid}`, { contenu: moi }); ecrire(col, cid, a.contenu); annoncer("document"); }
+
+  /* ---------- Synchronisation ---------- */
+  let etat = "", enCours = null, minuterie = null;
+  function planifier(ms = 1500) { if (!session()) return; clearTimeout(minuterie); minuterie = setTimeout(sync, ms); }
+  function sync() { return enCours || (enCours = faire().finally(() => { enCours = null; dessiner(); })); }
+  async function faire() {
+    await lireSuivi();
+    if (!session()) { etat = ""; annoncer("fiches"); return; }
+    etat = "sync"; dessiner();
+    let change = false;
+    try {
+      const lignes = [];
+      for (let n = 0; ; n += 500) {
+        const l = await api(`/rest/v1/records?select=col,id,data,maj,deleted&col=in.(${[...FICHES, ...DOCS]})&order=col.asc,id.asc&limit=500&offset=${n}`);
+        lignes.push(...l); if (l.length < 500) break;
+      }
+      for (const c of FICHES) LS.set("ml_f_" + c, lignes.filter(x => x.col === c).map(x => x.deleted || !x.data ? { id: x.id, maj: +x.maj, supprime: true } : { ...x.data, maj: +x.maj }));
+      const distant = new Map(lignes.filter(x => DOCS.includes(x.col)).map(x => [x.col + "|" + x.id, x]));
+      for (const x of distant.values()) {
+        const d = brut(x.col, x.id), maj = +x.maj, contenu = x.deleted || !x.data ? null : x.data.contenu ?? null;
+        if (d && maj <= (d.base || 0)) continue;                       // rien de neuf en ligne
+        if (d && d.sale && stable(d.contenu) !== stable(contenu)) {    // modifié aux deux endroits : la plus récente gagne, l'autre est gardée
+          if (d.maj > maj) { LS.set(`ml_a_${x.col}_${x.id}`, { contenu }); LS.set(cleDoc(x.col, x.id), { ...d, base: maj }); change = true; continue; }
+          LS.set(`ml_a_${x.col}_${x.id}`, { contenu: d.contenu });
+        }
+        LS.set(cleDoc(x.col, x.id), { contenu, maj, base: maj, sale: false }); change = true;
+      }
+      const file = enAttente().filter(([c]) => DOCS.includes(c));
+      if (file.length) {
+        const envoi = file.map(([col, id]) => ({ col, id, d: brut(col, id) }));
+        await api("/rest/v1/rpc/pousser", { method: "POST", body: JSON.stringify({ lignes: envoi.map(({ col, id, d }) => ({ col, id, maj: d.maj, deleted: false, data: { id, cid: id, maj: d.maj, contenu: d.contenu } })) }) });
+        for (const { col, id, d } of envoi) { const n = brut(col, id); LS.set(cleDoc(col, id), { ...n, base: d.maj, sale: n.maj !== d.maj }); }
+      }
+      etat = "ok";
+      if (enAttente().length) planifier(300);
+    } catch (e) { etat = e.code === "auth" ? "auth" : "attente"; if (!e.code) console.error(e); if (session()) planifier(30000); }
+    annoncer("fiches"); if (change) annoncer("document");
+  }
+
+  /* ---------- Bandeau commun ---------- */
+  let hote = null, accueil = "", proposition = null;
+  const TEXTES = { ok: "Synchronisé", sync: "Synchronisation…", attente: "En attente de réseau", auth: "Connexion expirée" };
+  const statut = () => !session() ? (etat === "auth" ? TEXTES.auth : "Non connecté") : etat === "ok" && enAttente().length ? TEXTES.sync : TEXTES[etat] || "";
+  function barre(el, urlAccueil) {
+    hote = el; accueil = urlAccueil; el.className = "mld";
+    el.addEventListener("change", ev => { if (ev.target.matches("select")) choisir(ev.target.value); });
+    el.addEventListener("click", ev => { const b = ev.target.closest("button"); if (!b) return; if (b.dataset.x === "oui" && proposition) { const f = proposition.f; proposition = null; f(); dessiner(); } });
+    dessiner();
+  }
+  function dessiner() {
+    if (!hote) return;
+    const c = chantier(), l = chantiers();
+    if (c && c.inconnu) l.unshift(c);
+    const html = `<div class="mld-l"><a href="${accueil}" aria-label="Accueil de l'ERP">‹ Accueil</a>
+      <select aria-label="Chantier">${`<option value="">Sans chantier</option>` + l.map(x => `<option value="${esc(x.id)}"${c && x.id === c.id ? " selected" : ""}>${esc(x.nom)}</option>`).join("")}</select>
+      <span class="mld-e" data-e="${!session() ? "non" : etat}" title="${statut()}"><i></i><span>${statut()}</span></span></div>
+      ${proposition ? `<div class="mld-p"><span>${esc(proposition.t)}</span><button type="button" data-x="oui">${esc(proposition.b)}</button></div>` : ""}`;
+    if (hote.dataset.h === html) return;
+    if (document.activeElement && document.activeElement.matches(".mld select")) return; // liste ouverte : on attend
+    hote.innerHTML = html; hote.dataset.h = html;
+  }
+  /** Affiche une proposition dans le bandeau : texte, bouton, action. Sans argument : l'enlève. */
+  function proposer(t, b, f) { proposition = t ? { t, b, f } : null; dessiner(); }
+
+  function demarrer() {
+    addEventListener("online", () => planifier(200));
+    addEventListener("pageshow", ev => { if (ev.persisted) { annoncer("chantier"); planifier(0); } });
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") planifier(200); });
+    addEventListener("storage", ev => { if (ev.key === "ml_chantier") { annoncer("chantier"); dessiner(); } else if (/^ml_d_/.test(ev.key || "")) { annoncer("document"); dessiner(); } });
+    return sync();
+  }
+  return { LS, esc, session, demanderLien, validerLien, deconnecter() { LS.set("sb_sess", null); etat = ""; annoncer("fiches"); dessiner(); },
+    chantiers, chantier, choisi, choisir, fiches, lire, ecrire, autre, reprendreAutre, sync, statut, barre, proposer, demarrer, quand: f => ecouteurs.push(f) };
+})();
+/*FIN-DOSSIER-JS*/
 const CLE = "calcul-thermique-v1";
 const $ = s => document.querySelector(s);
 const nouvelId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -621,6 +835,7 @@ function charger() {
 function alerteStockage(texte) { const a = $("#alerteStockage"); a.textContent = texte; a.hidden = !texte; }
 let stockageEnPanne = false;
 function sauver() {
+  versDossier();
   try {
     localStorage.setItem(CLE, JSON.stringify(etat));
     if (stockageEnPanne) { stockageEnPanne = false; alerteStockage(""); }
@@ -628,6 +843,37 @@ function sauver() {
     stockageEnPanne = true;
     alerteStockage("La sauvegarde automatique a échoué. Exportez votre projet avant de fermer la page.");
   }
+}
+
+/* ------------ Dossier commun de l'ERP : un projet par chantier ------------ */
+const estVide = p => !p.parois.length && !p.facades.length;
+/** Envoie le projet ouvert dans le dossier de son chantier. */
+function versDossier() {
+  const p = projet();
+  if (!p.cid || estVide(p) && !MLD.lire("thermique", p.cid)) return;
+  const b = calculerBatiment(p);
+  MLD.ecrire("thermique", p.cid, { projet: p, resume: { parois: p.parois.length, hT: b.valide ? b.hT : null, p: b.valide && b.p !== undefined ? b.p : null } });
+}
+/** Ouvre le projet du chantier choisi, tel qu'il est dans le dossier. */
+function depuisDossier() {
+  const cid = MLD.choisi();
+  if (cid) {
+    const c = MLD.chantier(), d = MLD.lire("thermique", cid), recu = d && d.projet;
+    const i = etat.projets.findIndex(p => p.cid === cid);
+    if (recu && Array.isArray(recu.parois) && Array.isArray(recu.facades)) { if (i < 0) etat.projets.push(recu); else etat.projets[i] = recu; etat.actif = recu.id; }
+    else { const p = i < 0 ? { ...creerProjet(c.nom), cid } : etat.projets[i]; if (i < 0) etat.projets.push(p); etat.actif = p.id; }
+    if (!c.inconnu) projet().nom = c.nom;
+  } else if (projet().cid) { const p = etat.projets.find(x => !x.cid) || creerProjet("Mon projet"); if (!etat.projets.includes(p)) etat.projets.push(p); etat.actif = p.id; }
+  sauver(); afficher();
+}
+/** Le projet choisi dans la liste décide du chantier ; propose de rattacher un projet sans chantier. */
+function suivreChantier() {
+  const p = projet();
+  if ((p.cid || "") !== MLD.choisi()) MLD.choisir(p.cid || "");
+  const libre = p.cid && estVide(p) && etat.projets.find(x => !x.cid && !estVide(x));
+  if (libre) MLD.proposer(`Le projet « ${libre.nom} » n'a pas de chantier.`, "Mettre dans ce chantier", () => {
+    etat.projets = etat.projets.filter(x => x !== p); libre.cid = p.cid; libre.nom = p.nom; etat.actif = libre.id; paroiOuverte = null; valider();
+  }); else MLD.proposer();
 }
 
 /* ------------------------ Petits composants ------------------------ */
@@ -956,6 +1202,7 @@ function afficher() {
   document.querySelectorAll("[data-onglet]").forEach(b => b.setAttribute("aria-selected", b.dataset.onglet === onglet));
   $("#vue").innerHTML = VUES[onglet][0]();
   mettreAJour();
+  suivreChantier();
   if (cle) { const e = document.querySelector(cle); if (e && !e.disabled) e.focus({ preventScroll: true }); }
   scrollTo(0, y);
 }
@@ -1004,7 +1251,8 @@ const ACTIONS = {
   async "projet-renommer"() { const nom = await demander({ titre: "Renommer le projet", valeur: projet().nom, ok: "Renommer" }); if (nom) { projet().nom = nom; valider(); } },
   async "projet-supprimer"() {
     const p = projet();
-    if (!await demander({ titre: "Supprimer ce projet ?", texte: `« ${p.nom} » sera effacé de cet appareil. Exportez-le d'abord si vous voulez le garder.`, ok: "Supprimer", danger: true })) return;
+    if (!await demander({ titre: "Supprimer ce projet ?", texte: `« ${p.nom} » sera effacé ${p.cid ? "du dossier de ce chantier, sur tous vos appareils" : "de cet appareil"}. Exportez-le d'abord si vous voulez le garder.`, ok: "Supprimer", danger: true })) return;
+    if (p.cid) MLD.ecrire("thermique", p.cid, null);
     etat.projets = etat.projets.filter(x => x !== p);
     if (!etat.projets.length) etat.projets.push(creerProjet("Mon projet"));
     etat.actif = etat.projets[0].id; paroiOuverte = null; valider();
@@ -1107,7 +1355,10 @@ function recevoirIsolant() {
   p.parois.push(a); paroiOuverte = a.id; onglet = "parois"; valider();
   toast("Isolant repris. Ajoutez les autres couches de la paroi.", () => { p.parois = p.parois.filter(x => x !== a); valider(); });
 }
-afficher();
+MLD.barre($("#mld"), "../suivi-chantier-mldesignconstruct/erp/");
+depuisDossier();
+MLD.quand(q => { if (q === "document" || q === "chantier" && MLD.choisi() !== (projet().cid || "")) depuisDossier(); });
+MLD.demarrer();
 recevoirIsolant();
 addEventListener("hashchange", recevoirIsolant);
 // Version en ligne seulement : garde une copie pour fonctionner sans internet
